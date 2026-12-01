@@ -12,6 +12,7 @@ import math
 from pico2d import draw_circle, draw_line, draw_rectangle
 
 import config
+import sprites
 import effect
 import game_framework
 from enemy import Enemy
@@ -163,6 +164,6 @@ class Boss(Enemy):
             draw_circle(gx, gy, r, *config.COLOR_FLASH, filled=True)
         w = 64
         left = self.x - w / 2
-        top = self.y + self.radius + 18
+        top = self.y + self.radius + (44 if sprites.frame(self.SPRITE, 'down', 'idle') else 18)   # 그림은 키가 커서 막대를 위로
         draw_rectangle(left, top, left + w, top + 6, *config.COLOR_HP_EMPTY, filled=True)
         draw_rectangle(left, top, left + w * max(0, self.hp) / self.HP, top + 6, *config.COLOR_HP, filled=True)
