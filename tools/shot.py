@@ -41,6 +41,18 @@ def fresh(enemies=False):
 
 
 @scene
+def w4_title():
+    import game_framework
+    import title_mode
+    game_framework.running = True
+    game_framework.stack = [title_mode]
+    title_mode.init()
+    title_mode.t = 0.1
+    title_mode.render()
+    save('w4_title')
+
+
+@scene
 def w1_1_skeleton():
     pm = fresh()
     sim.step(10)

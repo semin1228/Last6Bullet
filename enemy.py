@@ -10,6 +10,7 @@ from transitions import Machine
 
 import config
 import effect
+import sound
 import game_framework
 import game_world
 from bullet import Bullet
@@ -162,6 +163,7 @@ class Enemy:
         b.travel(self.radius + 8)
         b.add_to_world()
         effect.spawn(effect.MuzzleFlash(b.x, b.y, angle))
+        sound.play('enemy_shot')
         return b
 
     # ------------------------------------------------------------ 맞기, 발차기, 쓰러지기
@@ -197,6 +199,7 @@ class Enemy:
         self.hp -= 1
         self.flash = config.HIT_FLASH_TIME
         effect.spawn(effect.Ring(self.x, self.y, self.COLOR, 14, 30, 0.25))
+        sound.play('enemy_hit')
         if self.hp <= 0:
             self.die()
         else:

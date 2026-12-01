@@ -9,6 +9,7 @@ import config
 import effect
 import game_framework
 import game_world
+import sound
 from bullet import Bullet
 from enemy import Enemy
 
@@ -97,6 +98,7 @@ class Player:
         bullet.fire(self.x, self.y, self.aim, 'player')
         bullet.travel(self.gun_reach())
         effect.spawn(effect.MuzzleFlash(bullet.x, bullet.y, self.aim))
+        sound.play('shot')
         bullet.add_to_world()
         self.fire_cooldown = config.FIRE_COOLDOWN
         return bullet
@@ -106,6 +108,7 @@ class Player:
         self.dry_flash = config.DRY_FLASH_TIME
         self.fire_cooldown = config.FIRE_COOLDOWN   # 연타해도 글자가 겹겹이 쌓이지 않게
         effect.spawn(effect.TextPop(self.x, self.y + self.radius + 6, 'CLICK', config.COLOR_CROSSHAIR))
+        sound.play('click')
 
     def kick(self):
         # 발차기 (PRD 6장): 데미지 없음. 조준 방향 앞 부채꼴 안의 적을 밀치고 기절시키며,
@@ -125,6 +128,7 @@ class Player:
         for b in floor:            # 적이 떨어뜨린 총알은 굴리지 않고, 원래 바닥에 있던 것만 굴린다
             b.kick(self.aim)
         effect.spawn(effect.KickArc(self.x, self.y, self.aim))
+        sound.play('kick')
         return True
 
     def in_kick_fan(self, o):
@@ -250,6 +254,7 @@ class Player:
         game_world.remove_object(bullet)
         self.held.append(bullet)
         effect.spawn(effect.pickup_ring(bullet.x, bullet.y))
+        sound.play('pickup')
 
     def hurt(self):
         if self.invincible > 0 or self.hp <= 0:
@@ -257,3 +262,4 @@ class Player:
         self.hp -= 1
         self.invincible = config.INVINCIBLE_TIME
         effect.spawn(effect.hit_ring(self.x, self.y))
+        sound.play('hurt')

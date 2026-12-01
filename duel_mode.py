@@ -14,6 +14,7 @@ import config
 import game_framework
 import game_world
 import play_mode
+import sound
 from boss import Boss
 
 
@@ -57,6 +58,7 @@ class Duel:
             self.ready()
         elif self.state == 'READY' and self.t >= self.ready_time:
             self.signal()
+            sound.play('bell')
         elif self.state == 'GO' and self.t >= self.react:
             self.reason = 'TOO SLOW'
             self.too_slow()

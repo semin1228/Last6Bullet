@@ -4,6 +4,7 @@ import config
 import effect
 import game_framework
 import game_world
+import sound
 from ammo_ledger import AmmoLedger
 from bullet import Bullet
 from crosshair import Crosshair
@@ -146,6 +147,7 @@ def update():
             show_result('TOWN SAVED')   # 은행의 두목을 쓰러뜨리면 클리어 (PRD 10장, 엔딩 연출은 4주차)
             return
         zone.door_open = True      # 구역의 적을 모두 쓰러뜨리면 오른쪽 문이 열린다 (PRD 4장)
+        sound.play('door')
     if zone.at_door(player.x, player.y, player.radius):
         next_zone()
     elif player.hp <= 0:
@@ -162,6 +164,7 @@ def next_zone():
 def show_result(title):
     import gameover_mode           # gameover_mode 도 play_mode 를 불러서, 서로 맨 위에서 부르지 않는다
     gameover_mode.title = title
+    sound.play('win' if title == 'TOWN SAVED' else 'lose')
     game_framework.push_mode(gameover_mode)
 
 

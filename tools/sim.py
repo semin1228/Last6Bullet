@@ -9,6 +9,9 @@ os.chdir(ROOT)
 
 DT = 1.0 / 60.0
 
+import sound                  # 자동 점검과 촬영 도구는 소리 없이 돌린다
+sound.ENABLED = False
+
 
 def open_game(window):
     if not window:

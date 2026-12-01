@@ -13,6 +13,7 @@ import config
 import effect
 import game_framework
 import game_world
+import sound
 
 
 class Bullet:
@@ -122,6 +123,7 @@ class Bullet:
                     self.vx, self.vy = self.vx / 2, self.vy / 2
                     continue
                 effect.spawn(effect.Spark(self.x, self.y, self.vx, self.vy))
+                sound.play('bounce')
                 if self.bounces > config.MAX_BOUNCES:
                     self.land()
                     return
