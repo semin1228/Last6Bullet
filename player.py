@@ -10,6 +10,7 @@ import effect
 import game_framework
 import game_world
 import sound
+import sprites
 from bullet import Bullet
 from enemy import Enemy
 
@@ -194,6 +195,12 @@ class Player:
     def draw(self):
         if self.invincible > 0 and int(self.invincible * 10) % 2:
             return                 # 무적 중에는 깜빡인다
+        if not sprites.draw_character(self, 'sheriff', self.aim, self.radius, self.state == 'KICK'):
+            self.draw_shapes()
+        self.draw_status()
+
+    def draw_shapes(self):
+        # 그림이 없을 때의 도형 몸
         cx, cy = math.cos(self.aim), math.sin(self.aim)
         gx, gy = self.x + cx * self.gun_reach(), self.y + cy * self.gun_reach()
         for o in (-1, 0, 1):  # 두께 3px 총신
@@ -205,6 +212,8 @@ class Player:
                           self.y + cy * reach + cx * o, *config.COLOR_BOOT)
         draw_circle(self.x, self.y, self.radius, *config.COLOR_PLAYER, filled=True)
         draw_circle(self.x, self.y, self.radius - 5, *config.COLOR_HAT, filled=True)
+
+    def draw_status(self):
         if self.dazed > 0:        # 밀쳐져 경직: 머리 위를 도는 별 두 개 (적 기절 표시와 같은 모양)
             a = self.dazed * 14
             for k in (0, math.pi):

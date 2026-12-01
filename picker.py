@@ -30,6 +30,7 @@ class Picker(Enemy):
     HP = 1
     BOUNTY = 50
     COLOR = config.COLOR_PICKER
+    SPRITE = 'picker'
     START = 'SEEK'
     STATES = ['SEEK', 'PICK', 'SHOOT', 'FLEE', 'LUNGE']
     TRANSITIONS = [
@@ -351,6 +352,10 @@ class Picker(Enemy):
         draw_line(self.x + 1, self.y, gx + 1, gy, *config.COLOR_GUN)
         draw_circle(self.x, self.y, self.radius, *self.COLOR, filled=True)
         draw_circle(self.x, self.y, self.radius - 5, *config.COLOR_BANDANA, filled=True)
+        self.draw_overlay(cx, cy)
+
+    def draw_overlay(self, cx, cy):
+        gx, gy = self.x + cx * (self.radius + 7), self.y + cy * (self.radius + 7)
         if self.state == 'LUNGE' and self.lunge_time < config.LUNGE_WINDUP:   # 웅크림: 몸 테두리가 붉게
             draw_circle(self.x, self.y, self.radius + 3, *config.COLOR_BULLET_ENEMY)
             draw_circle(self.x, self.y, self.radius + 4, *config.COLOR_BULLET_ENEMY)

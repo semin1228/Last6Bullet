@@ -19,6 +19,7 @@ class Dog(Enemy):
     HP = 1
     BOUNTY = 20
     COLOR = config.COLOR_DOG
+    SPRITE = 'hound'
     TOUCH_DAMAGE = True
     START = 'SEEK'
     STATES = ['SEEK', 'PICK', 'ROAM']

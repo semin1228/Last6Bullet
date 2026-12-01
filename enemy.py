@@ -11,6 +11,7 @@ from transitions import Machine
 import config
 import effect
 import sound
+import sprites
 import game_framework
 import game_world
 from bullet import Bullet
@@ -275,7 +276,10 @@ class Enemy:
 
     def draw(self):
         cx, cy = math.cos(self.facing), math.sin(self.facing)
-        self.draw_body(cx, cy)
+        if sprites.draw_character(self, self.SPRITE, self.facing, self.radius):
+            self.draw_overlay(cx, cy)
+        else:
+            self.draw_body(cx, cy)
         if self.flash > 0:                  # 맞은 순간: 몸 전체가 하얗게 번쩍인다
             draw_circle(self.x, self.y, self.radius, *config.COLOR_HIT_FLASH, filled=True)
         for i in range(len(self.held)):     # 가진 총알 수 (머리 위 점)
@@ -290,6 +294,11 @@ class Enemy:
             w = 20 * max(0.0, self.timer) / config.ENEMY_PICK_TIME
             draw_line(self.x - 10, self.y - self.radius - 6, self.x - 10 + w, self.y - self.radius - 6,
                       *config.COLOR_BULLET_ENEMY)
+
+    SPRITE = None                       # 그림 이름 (res/sprites/<이름>_...). 없으면 도형으로 그린다
+
+    def draw_overlay(self, cx, cy):
+        pass                            # 그림 위에 얹는 표시 (조준 예고, 체력 막대 등). 도형 몸은 draw_body 가 함께 그린다
 
     def draw_body(self, cx, cy):
         draw_circle(self.x, self.y, self.radius, *self.COLOR, filled=True)

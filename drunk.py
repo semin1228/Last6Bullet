@@ -22,6 +22,7 @@ class Drunk(Enemy):
     HP = 2
     BOUNTY = 30
     COLOR = config.COLOR_DRUNK
+    SPRITE = 'drunk'
     TOUCH_DAMAGE = True
     START = 'CHARGE'
     STATES = ['CHARGE', 'PASS']
@@ -105,6 +106,9 @@ class Drunk(Enemy):
         draw_circle(bx, by, 3, *config.COLOR_BOTTLE, filled=True)
         draw_circle(self.x, self.y, self.radius, *self.COLOR, filled=True)
         draw_circle(self.x, self.y, self.radius - 6, *config.COLOR_HAT, filled=True)
+        self.draw_overlay(cx, cy)
+
+    def draw_overlay(self, cx, cy):
         for i in range(self.HP):   # 체력 2칸 (맞으면 하나 빈다)
             color = config.COLOR_HP if i < self.hp else config.COLOR_HP_EMPTY
             draw_circle(self.x - 4 + i * 8, self.y - self.radius - 6, 2, *color, filled=True)

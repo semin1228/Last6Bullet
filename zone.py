@@ -7,6 +7,9 @@ from pico2d import draw_circle, draw_line, draw_rectangle
 
 import config
 import game_framework
+import sprites
+
+ZONE_ART = {'SALOON': ('bg_saloon', 'obs_table'), 'MINE': (None, 'obs_rock'), 'BANK': ('bg_bank', 'obs_pillar')}
 
 
 class Zone:
@@ -61,7 +64,15 @@ class Zone:
             top, edge = config.COLOR_PILLAR, config.COLOR_PILLAR_EDGE
         else:
             top, edge = config.COLOR_TABLE, config.COLOR_TABLE_EDGE
+        bg_name, obs_name = ZONE_ART.get(self.name, (None, None))
+        bg = sprites.background(bg_name) if bg_name and not self.dark else None
+        if bg:                             # 배경 그림이 있으면 위의 도형 바닥을 덮는다 (어두운 구역은 랜턴 빛 때문에 도형 그대로)
+            bg.draw(config.WIDTH // 2, config.HEIGHT // 2, config.WIDTH, config.HEIGHT)
+        obs_img = sprites.obstacle(obs_name) if obs_name else None
         for ol, ob, o_r, ot in self.obstacles:
+            if obs_img:
+                obs_img.draw((ol + o_r) / 2, (ob + ot) / 2, o_r - ol, ot - ob)
+                continue
             draw_rectangle(ol, ob, o_r, ot, *top, filled=True)
             draw_rectangle(ol, ob, o_r, ob + 8, *edge, filled=True)  # 앞면 (3/4 느낌)
         lo, hi = self.door_span()          # 오른쪽 벽의 문: 닫히면 판자, 열리면 바닥이 이어진다

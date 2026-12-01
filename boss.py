@@ -24,6 +24,7 @@ class Boss(Enemy):
     HP = config.BOSS_HP
     BOUNTY = 500
     COLOR = config.COLOR_BOSS
+    SPRITE = 'boss'
     TOUCH_DAMAGE = True
     START = 'GATHER'
     STATES = ['GATHER', 'PICK', 'SPREAD', 'CHARGE']
@@ -152,6 +153,10 @@ class Boss(Enemy):
         draw_circle(self.x, self.y, self.radius + 4, *config.COLOR_BOSS_HAT, filled=True)
         draw_circle(self.x, self.y, self.radius, *self.COLOR, filled=True)
         draw_circle(self.x, self.y, 6, *config.COLOR_BULLET_FLOOR, filled=True)
+        self.draw_overlay(cx, cy)
+
+    def draw_overlay(self, cx, cy):
+        gx, gy = self.x + cx * (self.radius + 10), self.y + cy * (self.radius + 10)
         if self.aiming():                  # 조준 예고: 총구가 커지며 반짝인다
             r = 4 + int(6 * min(1.0, self.spread_time / config.ENEMY_AIM_TIME))
             draw_circle(gx, gy, r + 2, *config.COLOR_BULLET_ENEMY, filled=True)
