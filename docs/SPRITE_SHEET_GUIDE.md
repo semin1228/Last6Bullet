@@ -56,3 +56,23 @@ Columns in every row: 1) idle standing, 2) walk step with left foot forward, 3) 
 2. 변환: `C:\Python313\python.exe tools\prep_sprites.py` (마젠타 제거, 칸 자르기, 크기 맞추기. 결과는 `res\sprites\`, `res\obs_*.png`, `res\bg_*.png`)
 3. 게임 실행해서 확인: `C:\Python313\python.exe main.py`
 4. 칸이 잘못 잘렸다고 출력되면(예: "줄 2개를 찾았다") 시트의 그림 사이 간격을 더 벌려 다시 만든다.
+
+## 5. 옆모습 걷기 다시 만들기 (선택, 다리가 번갈아 나가게)
+
+시트의 오른쪽 옆모습 걷기 두 장이 거의 같아서 다리 교차가 약하다. 캐릭터마다 **오른쪽을 보고 걷는 4컷을 한 줄로** 만든다.
+파일 이름은 `res/raw/<이름>_walkright.png` (예: `sheriff_walkright.png`). 이미 변환해 둔 시트(`<이름>_sheet.png`)가 있어야 크기를 맞춘다.
+
+- 크기 1536x512 안팎, 마젠타(#FF00FF) 배경, 1줄 x 4열, 그림 사이 넉넉히 띄움
+- 같은 캐릭터를 오른쪽 옆모습으로, 걷기 한 바퀴: 1) 왼발이 앞으로 뻗은 순간, 2) 다리가 모이는 가운데, 3) 오른발이 앞으로 뻗은 순간, 4) 다리가 모이는 가운데
+- 1번과 3번은 **앞발·뒷발 위치가 확실히 반대**여야 한다 (다리가 X 자로 교차해 보이게)
+
+```
+(공통 스타일 문단)
+Create ONE walk-cycle strip on a single page, 1536x512, of the SAME character as the attached sprite sheet:
+<캐릭터 설명>, facing RIGHT in side view. Solid pure magenta (#FF00FF) background, 4 poses in one row with generous
+empty magenta space between them. Pose 1: left leg stretched forward, right leg back (stride). Pose 2: legs close
+together passing each other. Pose 3: right leg stretched forward, left leg back (opposite stride). Pose 4: legs close
+together passing each other again. Arms swing opposite to the legs. Same outfit, colors and size in all four.
+```
+
+변환: `C:\Python313\python.exe tools\prep_sprites.py` → `res\sprites\<이름>_right_run1~4.png`. 게임은 이 4컷이 있으면 옆모습 걷기에 쓴다.

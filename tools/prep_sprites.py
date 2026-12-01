@@ -4,6 +4,7 @@
 # 원본 폴더에 두는 파일과 결과:
 #   <이름>_sheet.png   캐릭터 스프라이트 시트 한 장. 3줄(아래·위·오른쪽을 보는 모습) x 열(왼쪽부터 idle, walk1, walk2, kick)
 #                      -> res\sprites\<이름>_<down|up|right>_<idle|walk1|walk2|kick>.png (모두 같은 크기 정사각, 발 기준 아래 가운데)
+#   <이름>_walkright.png  (선택) 오른쪽 옆모습 걷기 4컷을 한 줄로 -> res\sprites\<이름>_right_run1~4.png (시트를 먼저 변환해 둘 것)
 #   obs_*.png          장애물 그림 (마젠타 배경 제거, 가장자리 여백 자름) -> res\obs_*.png
 #   bg_*.png           구역 배경 -> 1280x720 으로 맞춰 res\bg_*.png
 # 시트의 칸 구분은 마젠타 배경에서 그림 덩어리를 찾아 자동으로 한다. 덩어리를 못 찾으면 칸을 균등하게 나눈다.
@@ -106,6 +107,36 @@ def process_sheet(path, name):
     print('  %s: 칸 %d개, 한 칸 %dx%d' % (name, len(frames), size, size))
 
 
+def process_walkright(path, name):
+    # 오른쪽 옆모습 걷기 4컷(한 줄 x 4열) -> <이름>_right_run1~4.png. 크기는 이미 만든 오른쪽 idle 그림의 키에 맞춘다.
+    im = key_out_magenta(Image.open(path))
+    alpha = im.split()[3]
+    cols = groups(projection(alpha, (0, 0, im.width, im.height), 'cols'), MIN_GAP)
+    if len(cols) != 4:
+        print('  그림 %d개를 찾았다(기대 4) -> 균등 분할' % len(cols))
+        cols = split_even(im.width, 4)
+    frames = []
+    for l, r in cols:
+        cell = im.crop((l, 0, r, im.height))
+        box = cell.getbbox()
+        if box:
+            frames.append(cell.crop(box))
+    ref_path = os.path.join(RES, 'sprites', '%s_right_idle.png' % name)
+    if len(frames) != 4 or not os.path.exists(ref_path):
+        print('  4컷을 못 얻었거나 %s_right_idle.png 가 없다. 시트(%s_sheet.png)를 먼저 변환한다' % (name, name))
+        return
+    ref = Image.open(ref_path)
+    size = ref.width
+    ref_h = ref.getbbox()[3] - ref.getbbox()[1]
+    scale = ref_h / max(f.height for f in frames)               # 가장 큰 컷이 idle 그림의 키가 되도록
+    for i, f in enumerate(frames, 1):
+        f = f.resize((max(1, round(f.width * scale)), max(1, round(f.height * scale))), Image.LANCZOS)
+        canvas = Image.new('RGBA', (size, size), (0, 0, 0, 0))
+        canvas.paste(f, ((size - f.width) // 2, size - f.height - 4), f)
+        canvas.save(os.path.join(RES, 'sprites', '%s_right_run%d.png' % (name, i)))
+    print('  %s: 옆모습 걷기 4컷 (한 칸 %dx%d)' % (name, size, size))
+
+
 def process_obstacle(path, name):
     im = key_out_magenta(Image.open(path))
     box = im.getbbox()
@@ -139,7 +170,9 @@ def main():
             continue
         path = os.path.join(src, fn)
         print(fn)
-        if base.endswith('_sheet'):
+        if base.endswith('_walkright'):
+            process_walkright(path, base[:-len('_walkright')])
+        elif base.endswith('_sheet'):
             process_sheet(path, base[:-len('_sheet')])
         elif base.startswith('obs_'):
             process_obstacle(path, base)

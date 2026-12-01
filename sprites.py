@@ -25,6 +25,9 @@ def _load(path):
 
 def frame(name, direction, anim):
     # 없는 동작은 가까운 동작으로 대신한다 (kick -> idle, walk2 -> walk1 -> idle)
+    if anim.startswith('run'):
+        img = _load(os.path.join(RES, 'sprites', '%s_%s_%s.png' % (name, direction, anim)))
+        return img
     chain = {'kick': ['kick', 'idle'], 'walk2': ['walk2', 'walk1', 'idle'], 'walk1': ['walk1', 'idle'],
              'idle': ['idle']}[anim]
     for a in chain:
@@ -59,6 +62,8 @@ def draw_character(obj, name, angle, radius, kicking=False):
         anim = 'kick'
     elif not moving:
         anim = 'idle'
+    elif direction == 'right' and frame(name, 'right', 'run1'):
+        anim = 'run%d' % (phase + 1)            # 옆모습 걷기 4컷이 있으면 그대로 돌린다
     elif direction == 'right':
         # 옆모습은 AI 가 만든 걷기 두 장이 거의 같아서, 몸을 앞뒤로 기울이고 위아래로 튕겨 걸음걸이를 살린다
         anim = 'walk1' if phase in (0, 1) else 'walk2'
