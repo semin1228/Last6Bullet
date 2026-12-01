@@ -10,7 +10,7 @@ import game_framework
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res')
 ENABLED = True                 # 자동 점검 등에서 끌 수 있다
 WALK_STEP = 0.14               # 걷는 그림이 바뀌는 간격(초)
-SCALE = 4.0                    # 그림 한 칸의 크기 = 몸 반지름 x SCALE (모자와 그림자까지 포함한 크기)
+SCALE = 5.0                    # 그림 한 칸의 크기 = 몸 반지름 x SCALE (모자와 그림자까지 포함한 크기)
 _cache = {}
 
 
