@@ -9,7 +9,7 @@ import game_framework
 
 RES = os.path.join(os.path.dirname(os.path.abspath(__file__)), 'res')
 ENABLED = True                 # 자동 점검 등에서 끌 수 있다
-WALK_STEP = 0.14               # 걷는 그림이 바뀌는 간격(초)
+WALK_STEP = 0.1                # 걸음 한 박자(초). 4박자가 한 바퀴
 SCALE = 5.0                    # 그림 한 칸의 크기 = 몸 반지름 x SCALE (모자와 그림자까지 포함한 크기)
 _cache = {}
 
@@ -52,20 +52,29 @@ def draw_character(obj, name, angle, radius, kicking=False):
     if moving:
         clock += game_framework.frame_time
     obj._spr_clock = clock
+    direction, flip = direction_of(angle)
+    phase = int(clock / WALK_STEP) % 4          # 걸음 한 바퀴 = 4박자
+    tilt, bob = 0.0, 0.0
     if kicking:
         anim = 'kick'
-    elif moving:
-        anim = 'walk1' if int(clock / WALK_STEP) % 2 == 0 else 'walk2'
-    else:
+    elif not moving:
         anim = 'idle'
-    direction, flip = direction_of(angle)
+    elif direction == 'right':
+        # 옆모습은 AI 가 만든 걷기 두 장이 거의 같아서, 몸을 앞뒤로 기울이고 위아래로 튕겨 걸음걸이를 살린다
+        anim = 'walk1' if phase in (0, 1) else 'walk2'
+        tilt = (-0.07 if phase in (0, 2) else 0.07) * (-1 if flip else 1)
+        bob = 4 if phase in (0, 2) else 0
+    else:
+        # 앞·뒷모습은 왼발 - 가운데 - 오른발 - 가운데 로 이어서 다리가 번갈아 나가 보이게 한다
+        anim = ('walk1', 'idle', 'walk2', 'idle')[phase]
+        bob = 3 if phase in (0, 2) else 0
     img = frame(name, direction, anim)
     if img is None:
         return False
     size = radius * SCALE
-    cy = obj.y + size * 0.28      # 그림은 발 기준이라 몸 중심보다 위로 올려 그린다
-    if flip:
-        img.composite_draw(0, 'h', obj.x, cy, size, size)
+    cy = obj.y + size * 0.28 + bob              # 그림은 발 기준이라 몸 중심보다 위로 올려 그린다
+    if flip or tilt:
+        img.composite_draw(tilt, 'h' if flip else '', obj.x, cy, size, size)
     else:
         img.draw(obj.x, cy, size, size)
     return True

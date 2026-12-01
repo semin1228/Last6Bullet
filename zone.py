@@ -9,6 +9,9 @@ import config
 import game_framework
 import sprites
 
+# 배경 그림의 벽 안쪽 바닥에 맞춘 이동 범위 (left, bottom, right, top). 그림에 없는 구역은 기본 벽 두께를 쓴다.
+ZONE_INNER = {'SALOON': (64, 24, 1216, 584), 'BANK': (140, 36, 1130, 570)}
+ART_BOUNDS = True              # 자동 점검은 옛 벽 좌표로 만든 테스트가 많아 False 로 두고, 그림 경계는 따로 점검한다
 ZONE_ART = {'SALOON': ('bg_saloon', 'obs_table'), 'MINE': (None, 'obs_rock'), 'BANK': ('bg_bank', 'obs_pillar')}
 
 
@@ -17,7 +20,7 @@ class Zone:
         w, h, t = config.WIDTH, config.HEIGHT, config.WALL
         self.number, self.name, self.ammo = number, name, ammo
         self.title = 'ZONE %d · %s' % (number, name)  # 위쪽 HUD 에 표시 (PRD 15-2 play_mode). 화면 글자는 영어 (PRD 14장)
-        self.inner = (t, t, w - t, h - t)      # 벽 안쪽 바닥 영역 (left, bottom, right, top)
+        self.inner = (ZONE_INNER if ART_BOUNDS else {}).get(name, (t, t, w - t, h - t))   # 벽 안쪽 바닥 영역 (left, bottom, right, top)
         self.obstacles = list(obstacles)       # 장애물 사각형 목록 (left, bottom, right, top)
         self.dark = dark
         self.style = style                     # 'bank': 대리석 바닥과 돌기둥
@@ -150,8 +153,8 @@ class Zone:
 ZONES = [
     {'number': 1, 'name': 'SALOON', 'ammo': 6, 'obstacles': config.SALOON_TABLES, 'dark': False,
      'start': (config.WIDTH // 2, config.HEIGHT // 2),
-     'floor': [(880, 620), (900, 330), (860, 110)],
-     'enemies': [('picker', 1120, 600), ('picker', 1120, 130), ('drunk', 1180, 360)]},
+     'floor': [(880, 550), (900, 330), (860, 110)],
+     'enemies': [('picker', 1120, 550), ('picker', 1120, 130), ('drunk', 1180, 360)]},
     {'number': 2, 'name': 'MINE', 'ammo': 6, 'obstacles': config.MINE_ROCKS, 'dark': True,
      'start': (110, config.HEIGHT // 2),
      'floor': [(620, 560), (700, 300), (600, 70)],
