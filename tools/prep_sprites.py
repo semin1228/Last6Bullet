@@ -10,7 +10,7 @@
 import os
 import sys
 
-from PIL import Image, ImageFilter
+from PIL import Image, ImageDraw, ImageFilter
 
 ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..'))
 RES = os.path.join(ROOT, 'res')
@@ -117,6 +117,12 @@ def process_obstacle(path, name):
 
 def process_background(path, name):
     im = Image.open(path).convert('RGB').resize((1280, 720), Image.LANCZOS)
+    # 생성 도구가 오른쪽 아래에 찍는 반짝이 마크를 주변 색으로 뭉개 지운다
+    box = (1190, 632, 1262, 704)
+    patch = im.crop((box[0], box[1] - 72, box[2], box[3] - 72))      # 바로 위쪽 같은 크기 조각
+    mask = Image.new('L', patch.size, 0)
+    ImageDraw.Draw(mask).ellipse((2, 2, patch.width - 3, patch.height - 3), fill=255)
+    im.paste(patch, box[:2], mask.filter(ImageFilter.GaussianBlur(6)))
     im.save(os.path.join(RES, name + '.png'))
     print('  %s: 1280x720' % name)
 

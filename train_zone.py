@@ -14,6 +14,7 @@ from pico2d import draw_line, draw_rectangle
 import config
 import game_framework
 import game_world
+import sprites
 from bullet import Bullet
 from enemy import Enemy
 from player import Player
@@ -117,7 +118,11 @@ class TrainZone(Zone):
             color = stripe if i % 2 == 0 else config.COLOR_STRIPE_BLACK
             draw_rectangle(x, b, min(x + 16, config.LIP_X), t, *color, filled=True)
         draw_rectangle(config.LIP_X - 4, b, config.LIP_X + 4, t, *config.COLOR_TABLE_EDGE, filled=True)   # 짐받이 턱
+        crate = sprites.obstacle('obs_crate')
         for ol, ob, o_r, ot in self.obstacles:                  # 짐 상자
+            if crate:
+                crate.draw((ol + o_r) / 2, (ob + ot) / 2, o_r - ol, ot - ob)
+                continue
             draw_rectangle(ol, ob, o_r, ot, *config.COLOR_TABLE, filled=True)
             draw_rectangle(ol, ob, o_r, ob + 8, *config.COLOR_TABLE_EDGE, filled=True)
             draw_line(ol, ob, o_r, ot, *config.COLOR_TABLE_EDGE)
