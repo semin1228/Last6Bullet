@@ -13,6 +13,7 @@ from transitions import Machine
 import config
 import game_framework
 import game_world
+import pause_mode
 import play_mode
 import sound
 from boss import Boss
@@ -119,8 +120,10 @@ def handle_events():
 
 
 def dispatch(event):
-    if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
+    if event.type == SDL_QUIT:
         game_framework.quit()
+    elif event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE:
+        game_framework.push_mode(pause_mode)
     elif event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
         duel.click()
 

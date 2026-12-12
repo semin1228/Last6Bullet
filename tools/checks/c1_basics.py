@@ -21,12 +21,13 @@ from checks.common import aim, bullets_in_world, effects, flying_bullet, fresh, 
 
 
 @test
-def skeleton_runs_and_esc_quits():
+def skeleton_runs_and_esc_pauses():
     pm = fresh()
     sim.step(120)
     assert pm.zone is not None
     sim.key_down(SDLK_ESCAPE)
-    assert game_framework.running is False, 'ESC 를 눌러도 종료되지 않음'
+    assert game_framework.running and game_framework.stack[-1].__name__ == 'pause_mode', 'ESC 를 눌러도 일시정지가 아님'
+    game_framework.pop_mode()
     pm.finish()
 # ---------------------------------------------------------------- 2. 이동과 조준
 

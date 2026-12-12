@@ -136,15 +136,20 @@ class Bullet:
                 color = config.COLOR_BULLET_PLAYER
             else:
                 color = config.COLOR_BULLET_ENEMY
-            draw_circle(self.x, self.y, self.radius, *color, filled=True)
+            draw_circle(self.x, self.y, self.radius + config.BULLET_DRAW_FLYING, *color, filled=True)
         elif self.state in ('FLOOR', 'ROLLING', 'PINNED'):
             if not self.zone.shows_floor_bullet(self):
                 if self.zone.glints(self):     # 광산: 빛 밖 총알은 안 보이고 가끔 반짝이기만 한다
                     draw_circle(self.x, self.y, 2, *config.COLOR_GLINT, filled=True)
                 return
             edge = config.COLOR_BULLET_ENEMY if self.state == 'PINNED' else config.COLOR_BULLET_EDGE
-            draw_circle(self.x, self.y, self.radius + 2, *edge, filled=True)
-            draw_circle(self.x, self.y, self.radius, *config.COLOR_BULLET_FLOOR, filled=True)
+            # 바닥 총알은 이 게임의 핵심이라 판정(radius)보다 크게 그리고, 천천히 반짝이는 고리를 두른다
+            r = self.radius + config.BULLET_DRAW_FLOOR
+            pulse = int((self.zone.clock * 8) % 8)
+            draw_circle(self.x, self.y, r + 2 + pulse, *config.COLOR_GLINT)
+            draw_circle(self.x, self.y, r + 2, *edge, filled=True)
+            draw_circle(self.x, self.y, r, *config.COLOR_BULLET_FLOOR, filled=True)
+            draw_circle(self.x - 1, self.y + 1, max(1, r // 3), *config.COLOR_GLINT, filled=True)
 
     def can_hit_anyone(self):
         # 튕긴 총알은 쏜 사람까지 누구든 맞는다 (PRD 3장 규칙 5). 발사 직후는 제외한다.

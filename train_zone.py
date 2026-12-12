@@ -127,8 +127,4 @@ class TrainZone(Zone):
             draw_rectangle(ol, ob, o_r, ob + 8, *config.COLOR_TABLE_EDGE, filled=True)
             draw_line(ol, ob, o_r, ot, *config.COLOR_TABLE_EDGE)
             draw_line(ol, ot, o_r, ob, *config.COLOR_TABLE_EDGE)
-        lo, hi = self.door_span()
-        if self.door_open:
-            draw_rectangle(r, lo, config.WIDTH, hi, *config.COLOR_DOOR_OPEN, filled=True)
-        else:
-            draw_rectangle(r, lo, config.WIDTH - 6, hi, *config.COLOR_DOOR, filled=True)
+        self.draw_door()

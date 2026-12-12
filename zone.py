@@ -26,6 +26,7 @@ class Zone:
         self.style = style                     # 'bank': 대리석 바닥과 돌기둥
         self.light = None                      # 랜턴을 든 쪽 (play_mode 가 플레이어로 정한다)
         self.door_open = False
+        self.has_door = True
         self.clock = 0.0                       # 반짝임 주기용 시간
 
     def door_span(self):
@@ -78,13 +79,32 @@ class Zone:
                 continue
             draw_rectangle(ol, ob, o_r, ot, *top, filled=True)
             draw_rectangle(ol, ob, o_r, ob + 8, *edge, filled=True)  # 앞면 (3/4 느낌)
-        lo, hi = self.door_span()          # 오른쪽 벽의 문: 닫히면 판자, 열리면 바닥이 이어진다
+        self.draw_door()
+
+    def draw_door(self):
+        # 오른쪽 벽의 문. 닫히면 두 짝 나무문, 열리면 어두운 통로와 깜빡이는 화살표
+        if not self.has_door:
+            return
+        r = self.inner[2]
+        lo, hi = self.door_span()
+        x1 = config.WIDTH
+        draw_rectangle(r - 4, lo - 8, x1, hi + 8, *config.COLOR_TABLE_EDGE, filled=True)      # 문틀
         if self.door_open:
-            draw_rectangle(r, lo, config.WIDTH, hi, *config.COLOR_DOOR_OPEN, filled=True)
-        else:
-            draw_rectangle(r, lo, config.WIDTH - 6, hi, *config.COLOR_DOOR, filled=True)
-            for y in range(lo + 10, hi, 14):
-                draw_line(r, y, config.WIDTH - 6, y, *config.COLOR_TABLE_EDGE)
+            draw_rectangle(r + 2, lo, x1, hi, *config.COLOR_GUN, filled=True)                  # 바깥으로 뚫린 통로
+            for y, edge in ((lo, lo + 10), (hi - 10, hi)):                                    # 열려 젖혀진 문짝
+                draw_rectangle(r + 2, y, r + 24, edge, *config.COLOR_TABLE, filled=True)
+            if int(self.clock * 3) % 2 == 0:
+                cy = (lo + hi) // 2
+                for dx in (0, 1, 2, 3):                                                        # 화살표 >
+                    draw_line(r - 40 + dx, cy + 20, r - 20 + dx, cy, *config.COLOR_FLASH)
+                    draw_line(r - 40 + dx, cy - 20, r - 20 + dx, cy, *config.COLOR_FLASH)
+            return
+        mid = (lo + hi) // 2
+        for bottom, top in ((lo, mid - 1), (mid + 1, hi)):                                    # 문짝 두 개
+            draw_rectangle(r + 2, bottom, x1 - 4, top, *config.COLOR_TABLE, filled=True)
+            draw_rectangle(r + 8, bottom + 6, x1 - 10, top - 6, *config.COLOR_DOOR)
+        for y in (mid - 9, mid + 9):                                                           # 손잡이
+            draw_circle(r + 14, y, 3, *config.COLOR_BULLET_FLOOR, filled=True)
 
     def shows_floor_bullet(self, bullet):
         # 바닥 총알을 그릴지. 밝은 구역은 항상, 어두운 구역은 랜턴 빛 안에서만 보인다.

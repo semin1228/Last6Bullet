@@ -1,4 +1,5 @@
 # 효과음 wav 를 코드로 합성해 res/sound/ 에 만든다 (외부 소리 파일 없이 저작권 문제 없음, 같은 결과를 다시 만들 수 있음).
+# 총성(shot)·철컥(pickup)·종(bell)은 Freesound CC0 녹음이라 여기서 만들지 않는다 (res/sound/CREDITS.md).
 # 사용: C:\Python313\python.exe tools\make_sounds.py
 import math
 import os
@@ -48,16 +49,6 @@ def click():
     def f(t, i):
         return (noise() * math.exp(-t * 180) + math.sin(2 * math.pi * 1800 * t) * math.exp(-t * 220) * 0.5)
     return render(0.06, f)
-
-
-def pickup():
-    # 철컥: 금속 소리 두 번
-    def f(t, i):
-        a = math.sin(2 * math.pi * 1500 * t) * math.exp(-t * 60)
-        t2 = t - 0.07
-        b = math.sin(2 * math.pi * 2200 * t2) * math.exp(-t2 * 55) if t2 > 0 else 0
-        return a * 0.8 + b + noise() * 0.15 * math.exp(-t * 90)
-    return render(0.2, f)
 
 
 def kick():
@@ -121,20 +112,90 @@ def lose():
     return render(1.3, f)
 
 
-def bell():
-    # 결투 신호 종
+# 배경음악: 서부풍 짧은 곡을 코드로 만든다. 끝의 잔향은 처음에 겹쳐서 반복할 때 끊기지 않게 한다.
+NOTE = {'E2': 82.4, 'F2': 87.3, 'G2': 98.0, 'A2': 110.0, 'C3': 130.8, 'D3': 146.8, 'E3': 164.8, 'G3': 196.0,
+        'G#3': 207.7, 'A3': 220.0, 'B3': 246.9, 'C4': 261.6, 'D4': 293.7, 'E4': 329.6, 'F4': 349.2, 'G4': 392.0,
+        'A4': 440.0, 'B4': 493.9, 'C5': 523.3, 'D5': 587.3, 'E5': 659.3, 'G5': 784.0, 'A5': 880.0}
+CHORD = {'Am': ('A2', 'E3', ('A3', 'C4', 'E4')), 'G': ('G2', 'D3', ('G3', 'B3', 'D4')),
+         'F': ('F2', 'C3', ('A3', 'C4', 'F4')), 'E': ('E2', 'E3', ('G#3', 'B3', 'E4'))}
+
+
+def pluck(freq, seconds, damp=0.996):
+    # 뜯는 줄 소리 (Karplus-Strong)
+    n = int(RATE / freq)
+    buf = [noise() for _ in range(n)]
+    out = []
+    for i in range(int(seconds * RATE)):
+        v = buf[i % n]
+        buf[i % n] = damp * 0.5 * (v + buf[(i + 1) % n])
+        out.append(v)
+    return out
+
+
+def whistle(freq, seconds):
     def f(t, i):
-        return (math.sin(2 * math.pi * 880 * t) + 0.5 * math.sin(2 * math.pi * 1320 * t)) * math.exp(-t * 5)
-    return render(0.6, f)
+        env = min(1.0, t * 14) * min(1.0, (seconds - t) * 8)
+        vib = 0.009 * freq * math.sin(2 * math.pi * 5.5 * t) * min(1.0, t * 3)
+        return env * (math.sin(2 * math.pi * freq * t + vib / 5.5) + noise() * 0.04)
+    return render(seconds, f)
+
+
+def clop(pitch):
+    return render(0.07, lambda t, i: (math.sin(2 * math.pi * pitch * t) + noise() * 0.4) * math.exp(-t * 70))
+
+
+def mix(track, part, at, gain):
+    start = int(at * RATE)
+    for i, v in enumerate(part):
+        track[(start + i) % len(track)] += v * gain
+
+
+def compose(bpm, chords, melody, drive):
+    # chords: 마디마다 화음 하나(4박). melody: (시작 박, 길이 박, 음). drive 면 말발굽 박자와 빠른 스트럼
+    beat = 60.0 / bpm
+    track = [0.0] * int(len(chords) * 4 * beat * RATE)
+    for bar, name in enumerate(chords):
+        root, fifth, notes = CHORD[name]
+        t0 = bar * 4 * beat
+        for k in range(4):
+            mix(track, pluck(NOTE[root if k % 2 == 0 else fifth], beat * 1.4), t0 + k * beat, 0.55)
+            if drive:
+                for j, n in enumerate(notes):                 # 엇박 스트럼
+                    mix(track, pluck(NOTE[n], beat * 0.45, 0.99), t0 + (k + 0.5) * beat + j * 0.012, 0.22)
+                mix(track, clop(620), t0 + k * beat, 0.30)
+                mix(track, clop(470), t0 + (k + 0.66) * beat, 0.18)
+        if not drive:
+            for j, n in enumerate(notes + (notes[1],)):       # 느린 아르페지오
+                mix(track, pluck(NOTE[n], beat * 2.5), t0 + j * beat, 0.30)
+    for start, length, n in melody:
+        mix(track, whistle(NOTE[n], length * beat), start * beat, 0.28)
+    return track
+
+
+def music_title():
+    return compose(84, ['Am', 'G', 'F', 'E'] * 2,
+                   [(0, 1.5, 'A4'), (1.5, .5, 'C5'), (2, 2, 'E5'), (4, 1.5, 'D5'), (5.5, .5, 'C5'), (6, 2, 'B4'),
+                    (8, 1.5, 'A4'), (9.5, .5, 'B4'), (10, 2, 'C5'), (12, 3.5, 'B4'),
+                    (16, 1, 'E5'), (17, 1, 'A5'), (18, 2, 'E5'), (20, 3, 'D5'), (24, 1, 'C5'), (25, 1, 'B4'),
+                    (26, 2, 'A4'), (28, 3.5, 'E4')], drive=False)
+
+
+def music_play():
+    return compose(112, ['Am', 'Am', 'G', 'Am', 'F', 'G', 'E', 'Am'],
+                   [(8, .75, 'E5'), (8.75, .25, 'D5'), (9, 1, 'B4'), (10, 2, 'D5'), (12, 1, 'C5'), (13, 1, 'B4'),
+                    (14, 2, 'A4'), (16, 1.5, 'C5'), (17.5, .5, 'D5'), (18, 2, 'C5'), (20, 1, 'D5'), (21, 1, 'G5'),
+                    (22, 2, 'D5'), (24, 1, 'E5'), (25, 1, 'D5'), (26, 2, 'B4'), (28, 3, 'A4')], drive=True)
 
 
 def main():
     random.seed(1)
     sounds = {
-        'shot': shot(1.0), 'enemy_shot': shot(1.5, 0.2), 'click': click(), 'pickup': pickup(), 'kick': kick(),
+        'enemy_shot': shot(1.5, 0.2), 'click': click(), 'kick': kick(),
         'hurt': hurt(), 'enemy_hit': enemy_hit(), 'bounce': bounce(), 'door': door(), 'win': win(),
-        'lose': lose(), 'bell': bell(),
+        'lose': lose(),
     }
+    sounds['music_title'] = music_title()
+    sounds['music_play'] = music_play()
     for name, samples in sounds.items():
         print(save(name, samples))
 
