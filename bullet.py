@@ -23,6 +23,7 @@ class Bullet:
         self.vx, self.vy = 0.0, 0.0
         self.radius = config.BULLET_RADIUS
         self.owner = None          # 마지막으로 쏜 쪽 ('player' 또는 쏜 적 객체)
+        self.last = False          # 플레이어가 마지막 한 발을 쏜 것
         self.age = 0.0             # 날아간 시간 (초)
         self.bounces = 0           # 벽이나 장애물에 튕긴 횟수 (날 때, 구를 때 따로 센다)
         self.trail = []            # 이번 프레임에 지나온 점들 (사람 맞히기 판정용, 느린 프레임에도 뚫고 지나가지 않게)
@@ -52,6 +53,7 @@ class Bullet:
         self.vx = math.cos(angle) * speed
         self.vy = math.sin(angle) * speed
         self.owner = owner
+        self.last = False
         self.age = 0.0
         self.bounces = 0
         self.trail = [(x, y)]

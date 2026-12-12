@@ -6,6 +6,7 @@ import game_framework
 import game_world
 import pause_mode
 import poster_mode
+import rating
 import sound
 from ammo_ledger import AmmoLedger
 from bullet import Bullet
@@ -30,6 +31,8 @@ player = None
 ledger = None
 enemies = []
 zone_index = 0
+stats = None                       # 지금 구역의 평가 기록
+results = {}                       # 이번 판에서 깬 구역 번호 -> 별 수
 
 
 def init():
@@ -43,8 +46,11 @@ def restart():
 
 def start_zone(index, keep=None):
     # 구역 하나를 만든다. keep 은 다음 구역으로 넘어갈 때 이어받는 플레이어 (체력, 현상금)
-    global zone, player, ledger, enemies, zone_index
+    global zone, player, ledger, enemies, zone_index, stats
     zone_index = index
+    effect.slow_left = 0.0
+    if keep is None:
+        results.clear()
     data = ZONES[index]
     game_world.clear()
     if data.get('kind') == 'train':
@@ -77,6 +83,7 @@ def start_zone(index, keep=None):
             add_enemy(ENEMY_KINDS[kind], ex, ey)
     game_world.add_object(Hud(player, zone), 2)
     game_world.add_object(Hint(player, zone), 2)
+    stats = rating.ZoneStats(player, enemies, zone.number)
     ledger = AmmoLedger([player] + enemies, zone.ammo)
     game_world.add_object(ledger, 2)
     game_world.add_object(Crosshair(player), 2)     # UI 중 가장 위에 그린다
@@ -149,10 +156,15 @@ def dispatch(event):
 
 
 def update():
+    effect.slow_down()
     game_world.update()
     game_world.handle_collisions()
     ledger.check()                 # 충돌 처리(줍기 등)까지 끝난 뒤 총알 수를 검사한다
-    if enemies and not zone.door_open and all(not e.alive for e in enemies):
+    cleared = bool(enemies) and not zone.door_open and all(not e.alive for e in enemies)
+    if enemies and not zone.door_open and not cleared:
+        stats.update(game_framework.frame_time)
+    if cleared and effect.slow_left <= 0:        # 마지막 한 발이면 슬로 모션을 보여 주고 나서 연다
+        results[zone.number] = zone.stars = stats.stars()
         if ZONES[zone_index].get('final'):
             show_ending()               # 은행의 두목을 쓰러뜨리면 클리어 (PRD 10장)
             return
@@ -160,7 +172,7 @@ def update():
         sound.play('door')
     if zone.at_door(player.x, player.y, player.radius):
         next_zone()
-    elif player.hp <= 0:
+    elif player.hp <= 0 and not (cleared and ZONES[zone_index].get('final')):
         show_result('GAME OVER')
 
 
@@ -182,6 +194,7 @@ def show_result(title):
 def show_ending():
     import ending_mode             # ending_mode 는 title_mode 를 거쳐 play_mode 를 불러서, 맨 위에서 부르지 않는다
     ending_mode.bounty = player.bounty
+    ending_mode.results = dict(results)
     sound.stop_music()
     sound.play('win')
     game_framework.push_mode(ending_mode)

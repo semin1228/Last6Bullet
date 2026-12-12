@@ -1,6 +1,7 @@
 # 잠깐 보였다 사라지는 연출. 정해진 시간이 지나면 스스로 월드에서 빠진다.
 # 충돌 검사나 총알 장부와는 관계없다 (Bullet 이 아니므로 장부가 세지 않는다).
 import math
+import time
 
 from pico2d import draw_circle, draw_line, load_font
 
@@ -9,6 +10,24 @@ import game_framework
 import game_world
 
 _font = None
+slow_left = 0.0                # 마지막 한 발 슬로 모션이 남은 시간 (실제 초)
+
+
+def blink():
+    return int(time.time() * 6) % 2 == 0
+
+
+def start_slow():
+    global slow_left
+    slow_left = config.SLOW_TIME
+
+
+def slow_down():
+    # 매 프레임 게임 갱신 전에 부른다. 슬로 모션 중이면 이번 프레임의 게임 시간을 줄인다
+    global slow_left
+    if slow_left > 0:
+        slow_left -= game_framework.frame_time
+        game_framework.frame_time *= config.SLOW_SCALE
 
 
 def font():

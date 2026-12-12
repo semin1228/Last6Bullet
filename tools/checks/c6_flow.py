@@ -5,6 +5,7 @@ import os
 
 import config
 import duel_mode
+import effect
 import ending_mode
 import game_framework
 import game_world
@@ -15,9 +16,10 @@ import play_mode
 import poster_mode
 import sound
 import title_mode
-from pico2d import SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDLK_ESCAPE, SDLK_RETURN, SDLK_r, SDLK_t
+from pico2d import SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDLK_ESCAPE, SDLK_RETURN, SDLK_d, SDLK_r, SDLK_t
+from boss import Boss
 from zone import ZONES
-from checks.common import duel_setup, fresh, test, still_picker
+from checks.common import duel_setup, fresh, place, test, still_picker
 
 
 def start_from_title():
@@ -38,6 +40,8 @@ def finish_flow():
     while game_framework.stack:
         game_framework.stack.pop().finish()
     play_mode.SHOW_POSTERS = False
+    title_mode.selected = 'EASY'
+    config.set_difficulty('HARD')
 
 
 @test
@@ -158,6 +162,8 @@ def hint_follows_what_the_first_time_player_needs():
     assert h.text() == hint.EMPTY
     pm.zone.door_open = True
     assert h.text() == hint.DOOR
+    pm.zone.stars = 2
+    assert h.text().startswith('★★☆') and h.text().endswith(hint.DOOR)
     finish_flow()
 
 
@@ -212,4 +218,85 @@ def train_jolt_makes_a_sound():
     finally:
         sound.play = saved
     assert os.path.exists(os.path.join(sound.DIR, 'jolt.wav'))
+    finish_flow()
+
+
+@test
+def title_picks_easy_by_default_and_hard_on_request():
+    hard = dict(config.DIFFICULTIES['HARD'])
+    start_from_title()
+    click(title_mode)
+    assert config.difficulty == 'EASY' and play_mode.player.hp == 5, (config.difficulty, play_mode.player.hp)
+    finish_flow()
+    start_from_title()
+    title_mode.dispatch(sim.FakeEvent(SDL_KEYDOWN, SDLK_d))
+    title_mode.dispatch(sim.FakeEvent(SDL_KEYDOWN, SDLK_RETURN))
+    assert config.difficulty == 'HARD' and play_mode.player.hp == 4
+    assert all(getattr(config, k) == v for k, v in hard.items()), 'HARD 값이 원래대로 돌아오지 않음'
+    finish_flow()
+
+
+@test
+def clicking_a_difficulty_button_starts_with_it():
+    start_from_title()
+    name, x, _ = title_mode.BUTTONS[1]
+    title_mode.dispatch(sim.FakeEvent(SDL_MOUSEBUTTONDOWN, x=x, y=config.HEIGHT - 1 - title_mode.BUTTON_Y, button=1))
+    assert config.difficulty == 'HARD' and game_framework.stack[0] is play_mode
+    finish_flow()
+
+
+@test
+def easy_boss_has_less_health_and_kicks_empty_hands():
+    pm = fresh()
+    config.set_difficulty('EASY')
+    pm.start_zone(len(ZONES) - 1)
+    boss = pm.add_enemy(Boss, 900, 360)
+    assert boss.hp == boss.max_hp == 6
+    e = still_picker(pm, 600, 360)
+    for b in [pm.player.held.pop(), pm.player.held.pop()]:
+        e.held.append(b)
+    e.on_kicked(0.0)
+    assert not e.held, '쉬움: 발차기에 총알을 모두 떨어뜨려야 함'
+    finish_flow()
+
+
+@test
+def last_bullet_kill_slows_time_and_then_opens_the_door():
+    pm = fresh()
+    p = pm.player
+    place(p, 300, 360)
+    e = still_picker(pm, 480, 360)
+    p.held, spare = p.held[:1], p.held[1:]
+    for b in spare:                          # 남는 총알은 구석 바닥에
+        b.drop(100, 600)
+        b.add_to_world()
+    sim.click()
+    for _ in range(40):
+        sim.step(1)
+        if not e.alive:
+            break
+    assert not e.alive and effect.slow_left > 0, '마지막 한 발에 슬로 모션이 없음'
+    assert not pm.zone.door_open, '슬로 모션을 보여 주기 전에 문이 열림'
+    sim.step(int(config.SLOW_TIME * 60) + 5)
+    assert effect.slow_left <= 0 and pm.zone.door_open and pm.results[1] == 3, (pm.results, pm.zone.door_open)
+    finish_flow()
+
+
+@test
+def stars_drop_for_slow_hurt_and_stolen():
+    pm = fresh()
+    e = still_picker(pm, 900, 600)
+    s = pm.stats
+    s.update(0.1)
+    assert s.stars() == 3
+    s.time = config.STAR_TIME[0] + 1
+    assert s.stars() == 2
+    pm.player.hp -= config.STAR_MAX_HITS + 1
+    assert s.stars() == 1
+    s.stolen = config.STAR_MAX_STOLEN + 1
+    assert s.stars() == 1, '별은 최소 1개'
+    s.stolen = 0
+    e.held.append(pm.player.held.pop())
+    s.update(0.1)
+    assert s.stolen == 1, s.stolen
     finish_flow()

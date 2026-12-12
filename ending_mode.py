@@ -6,10 +6,12 @@ from pico2d import (SDL_BUTTON_LEFT, SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDL_QUIT,
 
 import config
 import game_framework
+import rating
 import title_mode
 import ui
 
 bounty = 0                     # 모은 현상금. play_mode 가 올리기 전에 정해 준다
+results = {}                   # 구역 번호 -> 별 수 (play_mode 가 정해 준다)
 big = small = None
 time = 0.0
 
@@ -59,7 +61,11 @@ def render():
     draw_rectangle(0, 246, w, 252, *config.COLOR_TABLE_EDGE, filled=True)
     ui.draw_center(big, w // 2, 600, 'TOWN SAVED', config.COLOR_WALL)
     ui.draw_center(small, w // 2, 500, 'THE SUN RISES OVER A QUIET TOWN', config.COLOR_WALL)
+    ui.draw_center(small, w // 2, 450, config.difficulty + ' MODE', config.COLOR_TABLE_EDGE)
+    line = '      '.join('ZONE %d  %s' % (n, rating.text(results[n])) for n in sorted(results))
+    ui.draw_center(small, w // 2, 210, line, config.COLOR_WALL)
     ui.draw_center(small, w // 2, 170, 'TOTAL BOUNTY  $%d' % bounty, config.COLOR_WALL)
+    ui.draw_center(small, w // 2, 135, 'STARS: FAST  /  UNHURT  /  FEW BULLETS LOST', config.COLOR_TABLE_EDGE)
     ui.draw_center(small, w // 2, 100, 'ENTER  TITLE      ESC  QUIT', config.COLOR_TABLE_EDGE)
     update_canvas()
 

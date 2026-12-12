@@ -4,6 +4,7 @@ from pico2d import draw_rectangle
 
 import config
 import game_framework
+import rating
 import ui
 
 ZONE_TIPS = {
@@ -34,7 +35,8 @@ class Hint:
 
     def text(self):
         if self.zone.door_open:
-            return DOOR
+            stars = getattr(self.zone, 'stars', 0)
+            return (rating.text(stars) + '   ' if stars else '') + DOOR
         if self.zone.number == 1:
             if not self.player.held:
                 return EMPTY

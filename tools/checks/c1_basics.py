@@ -187,7 +187,7 @@ def empty_click_says_click_and_flashes_cylinder():
     pm = fresh()
     p = pm.player
     [hud] = [o for o in game_world.objects() if isinstance(o, Hud)]
-    pops = lambda: [o for o in game_world.objects() if isinstance(o, TextPop)]
+    pops = lambda: [o for o in game_world.objects() if isinstance(o, TextPop) and o.text == 'CLICK']
     sim.click()                    # 총알이 있을 때는 'CLICK' 이 나오지 않는다
     assert pops() == [] and p.dry_flash == 0
     p.x -= 300                     # 첫 발이 돌아와 내게 맞고 주워지지 않게 비켜선다

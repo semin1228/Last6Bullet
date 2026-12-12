@@ -35,6 +35,7 @@ class Player:
         self.kick_time = 0.0       # 발차기 동작(KICK 상태) 남은 시간 (초)
         self.push = (0.0, 0.0)     # 밀쳐져서 밀려나는 속도 (px/초)
         self.dazed = 0.0           # 밀쳐진 뒤 쏘지 못하는 남은 시간 (초). 이동과 발차기는 된다
+        self.held_before = 0       # 직전 프레임에 손에 든 총알 수 ('마지막 한 발' 알림용)
 
         self.machine = Machine(
             model=self,
@@ -97,6 +98,7 @@ class Player:
         # 총구에서 바로 만들면 벽에 붙어 쏠 때 총구가 벽 너머에 있어 총알이 벽을 건너뛴다.
         # 몸 중심(항상 빈 공간)에서 만들고 총구까지 벽 검사를 하며 옮긴다.
         bullet.fire(self.x, self.y, self.aim, 'player')
+        bullet.last = not self.held
         bullet.travel(self.gun_reach())
         effect.spawn(effect.MuzzleFlash(bullet.x, bullet.y, self.aim))
         sound.play('shot')
@@ -179,6 +181,9 @@ class Player:
             step = config.PLAYER_SPEED * game_framework.frame_time
             self.x, self.y = self.zone.push_out(self.x + dx * step, self.y + dy * step, self.radius)
         self.update_aim()          # 움직여도 마우스를 계속 바라본다
+        if len(self.held) == 1 and self.held_before > 1:
+            effect.spawn(effect.TextPop(self.x, self.y + self.radius + 30, 'LAST BULLET', config.COLOR_FLASH, 0.9))
+        self.held_before = len(self.held)
 
     def velocity(self):
         # 지금 움직이는 속도 (px/초). 적이 조준을 예측할 때 쓴다.
@@ -221,7 +226,10 @@ class Player:
                             *config.COLOR_FLASH, filled=True)
         for i in range(self.zone.ammo):  # 발밑에 남은 총알 표시 (구역 총알 수만큼)
             color = config.COLOR_BULLET_FLOOR if i < len(self.held) else config.COLOR_AMMO_EMPTY
-            draw_circle(self.x - 15 + i * 6, self.y - self.radius - 8, 2, *color, filled=True)
+            r = 2
+            if len(self.held) == 1 and i == 0 and effect.blink():     # 마지막 한 발: 그 칸이 깜빡인다
+                color, r = config.COLOR_FLASH_CORE, 4
+            draw_circle(self.x - 15 + i * 6, self.y - self.radius - 8, r, *color, filled=True)
 
     def get_bb(self):
         r = self.radius

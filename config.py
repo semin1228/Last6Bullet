@@ -1,4 +1,4 @@
-# 게임 전체 설정값. PRD 11장(난이도 설계)의 '보통' 기준 초기값이며 플레이 테스트로 조정한다.
+# 게임 전체 설정값. 난이도에 따라 바뀌는 값은 아래에 HARD 기준으로 적고, 맨 끝의 DIFFICULTIES 로 바꾼다.
 
 TITLE = 'Last 6 Bullet'        # 창 제목
 WIDTH, HEIGHT = 1280, 720
@@ -203,3 +203,28 @@ COLOR_HIT_FLASH = (255, 250, 240)      # 적이 맞은 순간 몸 색
 HIT_FLASH_TIME = 0.1
 COLOR_CROSSHAIR = (163, 45, 45)
 COLOR_CROSSHAIR_EMPTY = (136, 135, 128)
+
+# 난이도 (PRD 11장). HARD 는 위에 적은 값 그대로, EASY 는 처음 하는 사람용이다. 타이틀에서 고른다.
+# 값을 쓰는 쪽은 config.이름 으로 그때그때 읽어야 바뀐 난이도가 적용된다.
+DIFFICULTIES = {'HARD': {name: globals()[name] for name in (
+    'PLAYER_HP', 'ENEMY_PICK_TIME', 'KICK_DROPS', 'KICK_COOLDOWN', 'ENEMY_AIM_LEAD', 'ENEMY_AIM_TIME',
+    'BOSS_HP', 'BOSS_PHASE2_HP', 'DUEL_BOSS_REACT')}}
+DIFFICULTIES['EASY'] = dict(
+    PLAYER_HP=5, ENEMY_PICK_TIME=0.35, KICK_DROPS=AMMO,     # 발차기 한 번에 가진 총알을 모두 떨어뜨린다
+    KICK_COOLDOWN=0.45, ENEMY_AIM_LEAD=0.0, ENEMY_AIM_TIME=0.45,
+    BOSS_HP=6, BOSS_PHASE2_HP=3, DUEL_BOSS_REACT=(0.4, 0.6))
+difficulty = 'HARD'
+
+
+def set_difficulty(name):
+    globals().update(DIFFICULTIES[name], difficulty=name)
+
+
+# 구역 평가 별 (PRD 10장)
+STAR_TIME = (40, 50, 40, 60)   # 구역별: 이 시간(초) 안에 깨야 함
+STAR_MAX_HITS = 1              # 잃은 체력이 이 이하
+STAR_MAX_STOLEN = 4            # 적이 손에 넣은 총알이 이 이하
+
+# 마지막 한 발 (PRD 12장)
+SLOW_TIME = 0.6                # 마지막 한 발로 적을 쓰러뜨렸을 때 느려지는 시간 (실제 초)
+SLOW_SCALE = 0.3               # 그동안의 게임 속도

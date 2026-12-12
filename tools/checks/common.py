@@ -31,6 +31,7 @@ def fresh(enemies=False):
     game_framework.stack = [play_mode]
     play_mode.SPAWN_ENEMIES = enemies
     zone_module.ART_BOUNDS = False   # 옛 벽 기준 좌표를 쓰는 테스트들 (그림 경계는 c5 에서 따로)
+    config.set_difficulty('HARD')  # 테스트 수치는 HARD 기준
     random.seed(7)                 # 적이 비켜 걷는 방향 등 무작위 값을 매번 같게 (결과가 실행마다 달라지지 않게)
     play_mode.init()
     return play_mode

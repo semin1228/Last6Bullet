@@ -202,6 +202,9 @@ class Enemy:
         effect.spawn(effect.Ring(self.x, self.y, self.COLOR, 14, 30, 0.25))
         sound.play('enemy_hit')
         if self.hp <= 0:
+            if bullet.last and bullet.owner == 'player':     # 마지막 한 발로 쓰러뜨림 (PRD 12장)
+                effect.start_slow()
+                effect.spawn(effect.TextPop(self.x, self.y + self.radius + 24, 'LAST SHOT!', config.COLOR_FLASH, 0.6))
             self.die()
         else:
             self.on_hit_survived(angle)

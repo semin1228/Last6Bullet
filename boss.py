@@ -22,7 +22,6 @@ class Boss(Enemy):
     NAME = 'THE BOSS'
     RADIUS = 18
     SPEED = config.BOSS_SPEED
-    HP = config.BOSS_HP
     BOUNTY = 500
     COLOR = config.COLOR_BOSS
     SPRITE = 'boss'
@@ -41,6 +40,7 @@ class Boss(Enemy):
 
     def __init__(self, zone, player, x, y):
         super().__init__(zone, player, x, y)
+        self.hp = self.max_hp = config.BOSS_HP     # 난이도에 따라 다르다
         self.gather_time = 0.0     # GATHER 로 모으기 시작한 뒤 지난 시간 (대체 공격 판단)
         self.spread_time = 0.0     # 조준 예고가 시작된 뒤 지난 시간
         self.locked_aim = None     # 흩뿌릴 가운데 방향 (예고 시작 때 고정)
@@ -166,4 +166,4 @@ class Boss(Enemy):
         left = self.x - w / 2
         top = self.y + self.radius + (44 if sprites.frame(self.SPRITE, 'down', 'idle') else 18)   # 그림은 키가 커서 막대를 위로
         draw_rectangle(left, top, left + w, top + 6, *config.COLOR_HP_EMPTY, filled=True)
-        draw_rectangle(left, top, left + w * max(0, self.hp) / self.HP, top + 6, *config.COLOR_HP, filled=True)
+        draw_rectangle(left, top, left + w * max(0, self.hp) / self.max_hp, top + 6, *config.COLOR_HP, filled=True)
