@@ -81,10 +81,10 @@ def start_zone(index, keep=None):
     game_world.add_object(ledger, 2)
     game_world.add_object(Crosshair(player), 2)     # UI 중 가장 위에 그린다
     hide_cursor()
+    sound.music('music_play')      # 결투 구역은 duel_mode 가 곧바로 멈추므로 그보다 먼저 튼다
     if data.get('duel') and SPAWN_ENEMIES:
         import duel_mode           # duel_mode 도 play_mode 를 불러서, 서로 맨 위에서 부르지 않는다
         game_framework.push_mode(duel_mode)          # 은행: 보스전 전에 정오의 결투 (PRD 9장)
-    sound.music('music_play')
     if SHOW_POSTERS and SPAWN_ENEMIES and poster_mode.prepare(index):
         game_framework.push_mode(poster_mode)        # 처음 나오는 적의 수배 포스터. 결투 위에 올려 먼저 보이게 한다
 

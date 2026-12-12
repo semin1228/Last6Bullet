@@ -16,6 +16,7 @@ import game_world
 import pause_mode
 import play_mode
 import sound
+import ui
 from boss import Boss
 
 
@@ -103,6 +104,8 @@ def init():
     p.update_aim()
     b.facing = 3.14159
     duel = Duel(p, b)
+    sound.stop_music()                                           # PRD 9장: 음악이 멈추고 시계탑이 12시를 친다
+    sound.play('bell')
     try:
         big = load_font(config.UI_FONT, 72)
         small = load_font(config.UI_FONT, 24)
@@ -133,6 +136,7 @@ def update():
     if duel.finished():
         game_framework.pop_mode()                                # 보스전으로 돌아가서
         duel.apply()                                             # 결과대로 시작한다
+        sound.music('music_play')
 
 
 def render():
@@ -153,10 +157,10 @@ def render():
             'WIN': (duel.reason, config.COLOR_BOUNTY),
             'LOSE': (duel.reason, config.COLOR_HP),
         }[duel.state]
-        big.draw(config.WIDTH // 2 - len(text) * 20, cy + 8, text, color)
+        ui.draw_center(big, config.WIDTH // 2, cy + 8, text, color)
         sub = {'INTRO': '12:00', 'READY': 'WAIT FOR IT', 'GO': 'CLICK!',
                'WIN': 'BOSS HP -1 · 4 BULLETS YOURS', 'LOSE': 'HP -1 · 3 BULLETS EACH'}[duel.state]
-        small.draw(config.WIDTH // 2 - len(sub) * 6, cy - 44, sub, config.COLOR_HUD_TEXT)
+        ui.draw_center(small, config.WIDTH // 2, cy - 44, sub, config.COLOR_HUD_TEXT)
     update_canvas()
 
 

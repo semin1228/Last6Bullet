@@ -86,6 +86,18 @@ def door():
     return render(0.3, f)
 
 
+def jolt():
+    # 기차 덜컹: 낮게 울리는 충격 두 번 (바퀴가 이음새를 넘는 소리)
+    def f(t, i):
+        v = 0
+        for start, gain in ((0.0, 1.0), (0.11, 0.7)):
+            tt = t - start
+            if tt >= 0:
+                v += gain * (math.sin(sweep(130, 45, 0.2, tt)) * math.exp(-tt * 14) + noise() * 0.45 * math.exp(-tt * 30))
+        return v
+    return render(0.4, f)
+
+
 def win():
     notes = [(523, 0.0), (659, 0.14), (784, 0.28), (1046, 0.42)]
 
@@ -198,6 +210,8 @@ def main():
     sounds['music_play'] = music_play()
     for name, samples in sounds.items():
         print(save(name, samples))
+    random.seed(2)             # 뒤에 더한 소리는 시드를 따로 줘서 앞 파일들이 바뀌지 않게
+    print(save('jolt', jolt()))
 
 
 if __name__ == '__main__':

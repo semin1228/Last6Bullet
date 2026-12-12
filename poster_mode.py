@@ -1,5 +1,5 @@
 # 현상수배 포스터 (PRD 15-1). 구역이 시작될 때 그 구역에 처음 나오는 적을 play_mode 위에 겹쳐 보여 준다(push_mode).
-#   클릭 / Enter / Space 또는 1.5초 뒤에 닫힌다. 새로 나오는 적이 없는 구역(기차)은 띄우지 않는다.
+#   클릭 / Enter / Space / ESC 또는 1.5초 뒤에 닫힌다. 새로 나오는 적이 없는 구역(기차)은 띄우지 않는다.
 # 얼굴은 도형으로 그렸고, 이미지가 생기면 res/ 의 그림으로 바꾼다.
 from pico2d import (SDL_BUTTON_LEFT, SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDL_QUIT, SDLK_ESCAPE, SDLK_RETURN,
                     SDLK_SPACE, clear_canvas, draw_circle, draw_rectangle, get_events, update_canvas)
@@ -68,9 +68,9 @@ def handle_events():
 
 
 def dispatch(event):
-    if event.type == SDL_QUIT or (event.type == SDL_KEYDOWN and event.key == SDLK_ESCAPE):
+    if event.type == SDL_QUIT:
         game_framework.quit()
-    elif event.type == SDL_KEYDOWN and event.key in (SDLK_RETURN, SDLK_SPACE):
+    elif event.type == SDL_KEYDOWN and event.key in (SDLK_RETURN, SDLK_SPACE, SDLK_ESCAPE):
         game_framework.pop_mode()
     elif event.type == SDL_MOUSEBUTTONDOWN and event.button == SDL_BUTTON_LEFT:
         game_framework.pop_mode()

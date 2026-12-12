@@ -1,6 +1,8 @@
 # 18. 4주차: 화면 전환 (타이틀, 수배 포스터, 엔딩). 규칙이 아니라 모드 스택이 맞게 쌓이고 풀리는지만 본다.
 import sim                       # 먼저 불러야 게임 폴더가 import 경로에 들어간다
 
+import os
+
 import config
 import duel_mode
 import ending_mode
@@ -11,6 +13,7 @@ import hint
 import pause_mode
 import play_mode
 import poster_mode
+import sound
 import title_mode
 from pico2d import SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDLK_ESCAPE, SDLK_RETURN, SDLK_r, SDLK_t
 from zone import ZONES
@@ -164,4 +167,49 @@ def bank_has_no_door_but_other_zones_do():
     assert pm.zone.has_door
     pm.start_zone(len(ZONES) - 1)
     assert not pm.zone.has_door
+    finish_flow()
+
+
+@test
+def esc_on_the_poster_closes_it_instead_of_quitting():
+    start_from_title()
+    click(title_mode)
+    game_framework.running = True
+    poster_mode.dispatch(sim.FakeEvent(SDL_KEYDOWN, SDLK_ESCAPE))
+    assert game_framework.running and game_framework.stack == [play_mode], game_framework.stack
+    finish_flow()
+
+
+@test
+def duel_stops_the_music_rings_noon_and_resumes():
+    log = []
+    saved = sound.play, sound.music, sound.stop_music
+    sound.play = lambda name: log.append(name)
+    sound.music = lambda name: log.append(name)
+    sound.stop_music = lambda: log.append('stop')
+    try:
+        pm, duel = duel_setup()
+        assert log[-3:] == ['music_play', 'stop', 'bell'], '결투 시작 소리 %s' % log
+        sim.step(int((config.DUEL_INTRO + config.DUEL_READY[1] + config.DUEL_BOSS_REACT[1]
+                      + config.DUEL_RESULT) * 60) + 30)
+        assert game_framework.stack == [pm] and 'music_play' in log[log.index('stop'):], log
+    finally:
+        sound.play, sound.music, sound.stop_music = saved
+    finish_flow()
+
+
+@test
+def train_jolt_makes_a_sound():
+    log = []
+    saved = sound.play
+    sound.play = lambda name: log.append(name)
+    try:
+        pm = fresh()
+        pm.start_zone(2)
+        pm.zone.jolt_in = 0.01
+        sim.step(30)
+        assert log.count('jolt') == 1, log
+    finally:
+        sound.play = saved
+    assert os.path.exists(os.path.join(sound.DIR, 'jolt.wav'))
     finish_flow()
