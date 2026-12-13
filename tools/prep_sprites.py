@@ -17,6 +17,7 @@ ROOT = os.path.normpath(os.path.join(os.path.dirname(os.path.abspath(__file__)),
 RES = os.path.join(ROOT, 'res')
 DIRS = ['down', 'up', 'right']
 ANIMS = ['idle', 'walk1', 'walk2', 'kick']
+LEG_PART, LEG_HALF, LEG_LIFT = 0.24, 0.155, 0.065   # 다리 높이, 한쪽 다리 폭, 드는 높이 (그림 크기에 대한 비율)
 MIN_GAP = 10            # 이 픽셀 이하로 붙어 있는 덩어리는 한 그림으로 본다
 
 
@@ -137,6 +138,30 @@ def process_walkright(path, name):
     print('  %s: 옆모습 걷기 4컷 (한 칸 %dx%d)' % (name, size, size))
 
 
+def make_front_walk(name):
+    # 앞·뒷모습 걷기 두 컷은 받은 그림이 몸이 옆으로 돌아간 자세라, 서 있는 그림과 번갈아 나오면 튄다.
+    # 그래서 서 있는 그림에서 다리를 한쪽씩 들어 올려 다시 만든다. 들개는 다리 모양이 달라 walk1 을 뒤집어 쓴다.
+    for d in ('down', 'up'):
+        path = os.path.join(RES, 'sprites', '%s_%s_%%s.png' % (name, d))
+        if name == 'hound':
+            Image.open(path % 'walk1').transpose(Image.FLIP_LEFT_RIGHT).save(path % 'walk2')
+            continue
+        idle = Image.open(path % 'idle').convert('RGBA')
+        l, t, r, b = idle.getbbox()
+        cx = idle.width // 2
+        hip = b - round((b - t) * LEG_PART)
+        half, lift = round(idle.width * LEG_HALF), round(idle.height * LEG_LIFT)
+        for anim, box in (('walk1', (cx - half, hip, cx, b)), ('walk2', (cx, hip, cx + half, b))):
+            leg = idle.crop(box)
+            body = idle.copy()
+            body.paste((0, 0, 0, 0), box)
+            out = Image.new('RGBA', idle.size, (0, 0, 0, 0))
+            out.paste(leg, (box[0], box[1] - lift))        # 든 다리는 몸 뒤에 깐다
+            out.alpha_composite(body)
+            out.save(path % anim)
+    print('  %s: 앞·뒷모습 걷기 다시 만듦' % name)
+
+
 def process_obstacle(path, name):
     im = key_out_magenta(Image.open(path))
     box = im.getbbox()
@@ -180,6 +205,9 @@ def main():
             process_background(path, base)
         else:
             print('  이름 규칙에 맞지 않아 건너뜀')
+    for fn in sorted(os.listdir(src)):
+        if fn.endswith('_sheet.png'):
+            make_front_walk(fn[:-len('_sheet.png')])
 
 
 if __name__ == '__main__':
