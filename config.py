@@ -9,6 +9,7 @@ PLAYER_SPEED = 200             # px/초
 PLAYER_HP = 4
 INVINCIBLE_TIME = 1.0          # 맞은 뒤 무적 시간 (초)
 PICKUP_REACH = 2               # 몸과 총알이 이만큼 떨어져 있어도 줍는다 (px)
+PICKUP_HEAD = 28               # 줍기 범위만 위로 이만큼 늘린다. 그림의 머리·모자가 몸 판정보다 위에 있다 (px)
 
 AMMO = 6                       # 구역 안에 존재하는 총알 수 (PRD 3장: 고정)
 BULLET_RADIUS = 4

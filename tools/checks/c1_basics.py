@@ -364,6 +364,40 @@ def hugging_a_table_bounces_off_its_near_face():
 
 
 @test
+def hat_and_head_also_pick_up_floor_bullets():
+    # 그림은 몸 판정(반지름 14)보다 위로 크다. 머리·모자에 닿은 총알도 주워야 한다
+    pm = fresh()
+    p = pm.player
+    aim(p, 0)
+    sim.click()
+    [b] = bullets_in_world()
+    while b.state != 'FLOOR':
+        sim.step(1)
+    p.x, p.y = b.x, b.y - 60       # 모자 위쪽은 줍지 않는다
+    sim.step(2)
+    assert b.state == 'FLOOR'
+    p.x, p.y = b.x, b.y + 30       # 발밑 아래쪽 판정은 그대로다
+    sim.step(2)
+    assert b.state == 'FLOOR'
+    p.x, p.y = b.x, b.y - 44       # 모자 높이
+    sim.step(2)
+    assert b.state == 'HELD' and b in p.held, '머리 쪽 총알을 줍지 못함'
+    pm.finish()
+
+
+@test
+def bullet_flying_past_the_hat_does_not_hurt():
+    # 늘어난 것은 줍기 범위뿐이다. 맞는 범위는 몸 그대로다
+    pm = fresh()
+    p = pm.player
+    b = flying_bullet(pm, p.x - 60, p.y + 36, config.BULLET_SPEED, 0, bounces=1)
+    hp = p.hp
+    sim.step(20)
+    assert p.hp == hp and b.x > p.x
+    pm.finish()
+
+
+@test
 def walking_over_floor_bullet_picks_it_up():
     pm = fresh()
     p = pm.player
