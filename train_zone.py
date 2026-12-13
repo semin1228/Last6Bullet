@@ -5,6 +5,7 @@
 #   - 덜컹(5~7초 간격, 1초 전 예고 'JOLT!'): 0.25초 동안 모두가 크게(약 90px) 뒤로 밀린다.
 #     열차 뒤 끝으로 밀려나면 사람은 떨어진다. 플레이어는 체력 -1 하고 열차 가운데로 돌아오며 총알은 그대로,
 #     적은 퇴장하며 가진 총알을 턱 앞에 흘린다. 발차기로 뒤 끝까지 밀려나도 떨어진다.
+#   - 적을 모두 쓰러뜨리면 밀림과 덜컹이 멈춘다.
 #   - 옆과 뒤 가장자리는 총알에게는 낮은 난간(벽)이라 튕긴다. 총알 수는 유지된다.
 # 적이 줍는 중인 총알(PINNED)은 미끄러지지 않는다 (PRD 15-6).
 import random
@@ -33,7 +34,7 @@ class TrainZone(Zone):
 
     def warning(self):
         # 덜컹 1초 전부터 예고 (HUD 'JOLT!', 위험 띠 깜빡임)
-        return self.jolt_left <= 0 and self.jolt_in <= config.JOLT_WARN
+        return not self.door_open and self.jolt_left <= 0 and self.jolt_in <= config.JOLT_WARN
 
     def jolting(self):
         return self.jolt_left > 0
@@ -55,6 +56,9 @@ class TrainZone(Zone):
 
     def update(self):
         super().update()
+        if self.door_open:                 # 적을 다 잡으면 열차가 잠잠해진다: 밀림과 덜컹이 멈춘다
+            self.jolt_left = 0.0
+            return
         dt = game_framework.frame_time
         self.tick_jolt(dt)
         jolt = config.JOLT_SPEED if self.jolting() else 0.0

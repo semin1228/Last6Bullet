@@ -44,6 +44,10 @@ class Duel:
 
     def restart_clock(self):
         self.t = 0.0
+        if self.state in ('WIN', 'LOSE'):              # 승패를 소리로도 알린다. 반칙패는 총이 안 나가서 탕 소리가 없다
+            if self.reason != 'FOUL':
+                sound.play('shot')
+            sound.play('win' if self.state == 'WIN' else 'lose')
 
     def click(self):
         if self.state == 'READY':
@@ -154,12 +158,13 @@ def render():
             'INTRO': ('HIGH NOON', config.COLOR_HUD_TEXT),
             'READY': ('READY...', config.COLOR_HUD_TEXT),
             'GO': ('DRAW!', config.COLOR_FLASH),
-            'WIN': (duel.reason, config.COLOR_BOUNTY),
-            'LOSE': (duel.reason, config.COLOR_HP),
+            'WIN': ('YOU WIN', config.COLOR_BOUNTY),
+            'LOSE': ('YOU LOSE', config.COLOR_HP),
         }[duel.state]
         ui.draw_center(big, config.WIDTH // 2, cy + 8, text, color)
         sub = {'INTRO': '12:00', 'READY': 'WAIT FOR IT', 'GO': 'CLICK!',
-               'WIN': 'BOSS HP -1 · 4 BULLETS YOURS', 'LOSE': 'HP -1 · 3 BULLETS EACH'}[duel.state]
+               'WIN': 'BOSS HP -1 · 4 BULLETS YOURS',
+               'LOSE': '%s · HP -1 · 3 BULLETS EACH' % duel.reason}[duel.state]
         ui.draw_center(small, config.WIDTH // 2, cy - 44, sub, config.COLOR_HUD_TEXT)
     update_canvas()
 

@@ -345,3 +345,58 @@ def ricochet_hit_pays_a_bonus_and_direct_hit_does_not():
         assert e.hp == 4 and p.bounty == money + bonus, (bounces, p.bounty - money)
         e.die(reward=False)
     pm.finish()
+
+
+@test
+def held_keys_carry_into_the_next_zone():
+    # 문을 지나며 누르고 있던 방향키가 새 구역에서도 먹어야 한다 (3구역 초반 키 씹힘)
+    pm = fresh()
+    pm.start_zone(1)
+    sim.key_down(SDLK_d)
+    pm.next_zone()
+    x = pm.player.x
+    sim.step(20)
+    assert pm.player.x > x + 30, '누르고 있던 키가 새 구역에서 끊김 (%.1f px)' % (pm.player.x - x)
+    sim.key_up(SDLK_d)
+    x = pm.player.x
+    sim.step(20)
+    assert pm.player.x <= x, '키를 뗐는데 계속 움직임'
+    pm.finish()
+
+
+@test
+def train_stops_pushing_once_the_zone_is_cleared():
+    # 3구역의 적을 다 잡으면 뒤로 밀림과 덜컹이 멈춘다
+    pm = fresh()
+    pm.start_zone(2)
+    p = pm.player
+    place(p, 700, 360)
+    pm.zone.door_open = True
+    pm.zone.jolt_in = 0.01
+    x = p.x
+    sim.step(60)
+    assert p.x == x and not pm.zone.jolting() and not pm.zone.warning(), (p.x - x, pm.zone.jolt_left)
+    pm.finish()
+
+
+@test
+def duel_result_is_heard():
+    # 결투에서 이겼는지 졌는지 소리로 알 수 있어야 한다. 총을 쏜 승패는 탕 소리가 먼저 난다
+    log = []
+    saved = sound.play
+    sound.play = lambda name: log.append(name)
+    try:
+        for how, expected in (('win', ['shot', 'win']), ('slow', ['shot', 'lose']), ('foul', ['lose'])):
+            pm, duel = duel_setup()
+            want = 'READY' if how == 'foul' else 'GO'
+            while duel.duel.state != want:
+                sim.step(1)
+            log.clear()
+            if how == 'slow':
+                sim.step(int(config.DUEL_BOSS_REACT[1] * 60) + 2)
+            else:
+                duel.duel.click()
+            assert log[:len(expected)] == expected, (how, log)
+            finish_flow()
+    finally:
+        sound.play = saved

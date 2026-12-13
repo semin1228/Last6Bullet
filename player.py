@@ -5,6 +5,8 @@ from pico2d import (SDL_BUTTON_LEFT, SDL_BUTTON_RIGHT, SDL_KEYDOWN, SDL_KEYUP, S
                     SDL_MOUSEMOTION, SDLK_SPACE, SDLK_a, SDLK_d, SDLK_s, SDLK_w, draw_circle, draw_line)
 from transitions import Machine
 
+from sdl2 import SDL_GetKeyboardState, SDL_GetScancodeFromKey
+
 import config
 import effect
 import game_framework
@@ -157,6 +159,14 @@ class Player:
             self.start_run()
         elif not moving and self.state == 'RUN':
             self.stop_run()
+
+    def hold_keys(self, keys):
+        self.pressed = set(keys)
+        self.update_run_state()
+
+    def sync_keys(self):
+        state = SDL_GetKeyboardState(None)
+        self.hold_keys(k for k in MOVE_KEYS if state[SDL_GetScancodeFromKey(k)])
 
     def release_all_keys(self):
         # 다른 모드가 위에 올라와 키업을 놓쳤을 때, 모든 키를 뗀 것으로 처리
