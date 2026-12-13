@@ -1,4 +1,4 @@
-# 게임 전체 설정값. PRD 11장(난이도 설계)의 '보통' 기준 초기값이며 플레이 테스트로 조정한다.
+# 게임 전체 설정값. 난이도에 따라 바뀌는 값은 아래에 HARD 기준으로 적고, 맨 끝의 DIFFICULTIES 로 바꾼다.
 
 TITLE = 'Last 6 Bullet'        # 창 제목
 WIDTH, HEIGHT = 1280, 720
@@ -9,9 +9,12 @@ PLAYER_SPEED = 200             # px/초
 PLAYER_HP = 4
 INVINCIBLE_TIME = 1.0          # 맞은 뒤 무적 시간 (초)
 PICKUP_REACH = 2               # 몸과 총알이 이만큼 떨어져 있어도 줍는다 (px)
+HEAD_UP = 2.0                  # 맞기·줍기 판정을 위로 (몸 반지름 x 이 값)만큼 늘린다. 그림의 머리·모자가 몸 원보다 위에 있다
 
 AMMO = 6                       # 구역 안에 존재하는 총알 수 (PRD 3장: 고정)
 BULLET_RADIUS = 4
+BULLET_DRAW_FLYING = 2         # 날아가는 총알은 판정보다 이만큼 크게 그린다 (px)
+BULLET_DRAW_FLOOR = 3          # 바닥 총알 (눈에 잘 띄게)
 BULLET_SPEED = 800             # px/초 (체험판 520 은 쏜 뒤 기다리는 느낌이라 올림)
 BULLET_LIFE = 1.1              # 이 시간이 지나면 바닥에 떨어진다 (초). 사거리(속도x수명) 약 880px 유지
 FIRE_COOLDOWN = 0.18           # 연사 간격 (초)
@@ -201,3 +204,40 @@ COLOR_HIT_FLASH = (255, 250, 240)      # 적이 맞은 순간 몸 색
 HIT_FLASH_TIME = 0.1
 COLOR_CROSSHAIR = (163, 45, 45)
 COLOR_CROSSHAIR_EMPTY = (136, 135, 128)
+
+# 난이도 (PRD 11장). HARD 는 위에 적은 값 그대로, EASY 는 처음 하는 사람용이다. 타이틀에서 고른다.
+# 값을 쓰는 쪽은 config.이름 으로 그때그때 읽어야 바뀐 난이도가 적용된다.
+DIFFICULTIES = {'HARD': {name: globals()[name] for name in (
+    'PLAYER_HP', 'ENEMY_PICK_TIME', 'KICK_DROPS', 'KICK_COOLDOWN', 'ENEMY_AIM_LEAD', 'ENEMY_AIM_TIME',
+    'BOSS_HP', 'BOSS_PHASE2_HP', 'DUEL_BOSS_REACT')}}
+DIFFICULTIES['EASY'] = dict(
+    PLAYER_HP=6, ENEMY_PICK_TIME=0.35, KICK_DROPS=AMMO,     # 발차기 한 번에 가진 총알을 모두 떨어뜨린다
+    KICK_COOLDOWN=0.45, ENEMY_AIM_LEAD=0.0, ENEMY_AIM_TIME=0.45,
+    BOSS_HP=6, BOSS_PHASE2_HP=3, DUEL_BOSS_REACT=(0.4, 0.6))
+difficulty = 'HARD'
+
+
+def set_difficulty(name):
+    globals().update(DIFFICULTIES[name], difficulty=name)
+
+
+# 구역 평가 별 (PRD 10장)
+STAR_TIME = (40, 50, 40, 60)   # 구역별: 이 시간(초) 안에 깨야 함
+STAR_MAX_HITS = 1              # 잃은 체력이 이 이하
+STAR_MAX_STOLEN = 4            # 적이 손에 넣은 총알이 이 이하
+
+# 마지막 한 발 (PRD 12장)
+SLOW_TIME = 0.6                # 마지막 한 발로 적을 쓰러뜨렸을 때 느려지는 시간 (실제 초)
+SLOW_SCALE = 0.3               # 그동안의 게임 속도
+
+# 타격감: (흔들림 px, 멈춤 초). 멈춤은 실제 시간이고 그동안 게임은 HITSTOP_SCALE 배로만 흐른다
+IMPACT_FIRE = (2, 0.0)         # 내가 쏨
+IMPACT_KICK = (3, 0.04)        # 발차기가 적에게 닿음
+IMPACT_HIT = (4, 0.05)         # 적을 맞힘
+IMPACT_KILL = (6, 0.09)        # 적을 쓰러뜨림
+IMPACT_HURT = (8, 0.09)        # 내가 맞음
+SHAKE_TIME = 0.18              # 흔들림이 잦아드는 시간 (초)
+HITSTOP_SCALE = 0.02
+
+# 튕겨 맞히기 보너스
+RICOCHET_BONUS = 25            # 튕긴 총알로 적을 맞힐 때마다 붙는 현상금

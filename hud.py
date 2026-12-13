@@ -4,6 +4,7 @@ import math
 from pico2d import draw_circle, load_font
 
 import config
+import effect
 
 CYLINDER_X = 172               # 실린더 중심 x (체력 표시 오른쪽)
 CYLINDER_R = 13                # 실린더 반지름
@@ -48,6 +49,8 @@ class Hud:
         for cx, cy, loaded in self.chambers():
             color = config.COLOR_BULLET_FLOOR if loaded else config.COLOR_CHAMBER_EMPTY
             draw_circle(cx, cy, CHAMBER_R, *color, filled=True)
+        if len(self.player.held) == 1 and effect.blink():
+            draw_circle(CYLINDER_X, y, CYLINDER_R + 3, *config.COLOR_FLASH)
 
         if self.font:
             self.font.draw(config.WIDTH // 2 - 70, y, self.zone.title, config.COLOR_HUD_TEXT)

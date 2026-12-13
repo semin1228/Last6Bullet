@@ -23,6 +23,7 @@ class Bullet:
         self.vx, self.vy = 0.0, 0.0
         self.radius = config.BULLET_RADIUS
         self.owner = None          # 마지막으로 쏜 쪽 ('player' 또는 쏜 적 객체)
+        self.last = False          # 플레이어가 마지막 한 발을 쏜 것
         self.age = 0.0             # 날아간 시간 (초)
         self.bounces = 0           # 벽이나 장애물에 튕긴 횟수 (날 때, 구를 때 따로 센다)
         self.trail = []            # 이번 프레임에 지나온 점들 (사람 맞히기 판정용, 느린 프레임에도 뚫고 지나가지 않게)
@@ -52,6 +53,7 @@ class Bullet:
         self.vx = math.cos(angle) * speed
         self.vy = math.sin(angle) * speed
         self.owner = owner
+        self.last = False
         self.age = 0.0
         self.bounces = 0
         self.trail = [(x, y)]
@@ -136,15 +138,20 @@ class Bullet:
                 color = config.COLOR_BULLET_PLAYER
             else:
                 color = config.COLOR_BULLET_ENEMY
-            draw_circle(self.x, self.y, self.radius, *color, filled=True)
+            draw_circle(self.x, self.y, self.radius + config.BULLET_DRAW_FLYING, *color, filled=True)
         elif self.state in ('FLOOR', 'ROLLING', 'PINNED'):
             if not self.zone.shows_floor_bullet(self):
                 if self.zone.glints(self):     # 광산: 빛 밖 총알은 안 보이고 가끔 반짝이기만 한다
                     draw_circle(self.x, self.y, 2, *config.COLOR_GLINT, filled=True)
                 return
             edge = config.COLOR_BULLET_ENEMY if self.state == 'PINNED' else config.COLOR_BULLET_EDGE
-            draw_circle(self.x, self.y, self.radius + 2, *edge, filled=True)
-            draw_circle(self.x, self.y, self.radius, *config.COLOR_BULLET_FLOOR, filled=True)
+            # 바닥 총알은 이 게임의 핵심이라 판정(radius)보다 크게 그리고, 천천히 반짝이는 고리를 두른다
+            r = self.radius + config.BULLET_DRAW_FLOOR
+            pulse = int((self.zone.clock * 8) % 8)
+            draw_circle(self.x, self.y, r + 2 + pulse, *config.COLOR_GLINT)
+            draw_circle(self.x, self.y, r + 2, *edge, filled=True)
+            draw_circle(self.x, self.y, r, *config.COLOR_BULLET_FLOOR, filled=True)
+            draw_circle(self.x - 1, self.y + 1, max(1, r // 3), *config.COLOR_GLINT, filled=True)
 
     def can_hit_anyone(self):
         # 튕긴 총알은 쏜 사람까지 누구든 맞는다 (PRD 3장 규칙 5). 발사 직후는 제외한다.
@@ -171,6 +178,11 @@ class Bullet:
             if d < best[0]:
                 best = (d, (px, py))
         return best
+
+    def closest_to_body(self, who):
+        # 사람의 몸 중심부터 머리까지 세 점 가운데 경로에 가장 가까운 것. 그림의 머리·모자를 지나가도 맞는다
+        h = who.radius * config.HEAD_UP
+        return min((self.closest_on_path(who.x, who.y + h * k) for k in (0, 0.5, 1)), key=lambda r: r[0])
 
     def hit_at(self, x, y, victim=None):
         # 사람에게 맞음: 맞은 자리에 떨어진다. 맞은 사람(victim)은 HIT_NO_PICK_TIME 동안 이 총알을 줍지 못한다

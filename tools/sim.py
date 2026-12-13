@@ -11,6 +11,8 @@ DT = 1.0 / 60.0
 
 import sound                  # 자동 점검과 촬영 도구는 소리 없이 돌린다
 sound.ENABLED = False
+import play_mode              # noqa: E402
+play_mode.SHOW_POSTERS = False   # 도구들은 전투만 본다 (화면 흐름 점검은 따로 켠다)
 
 
 def open_game(window):

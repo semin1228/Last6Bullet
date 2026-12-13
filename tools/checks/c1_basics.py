@@ -21,12 +21,13 @@ from checks.common import aim, bullets_in_world, effects, flying_bullet, fresh, 
 
 
 @test
-def skeleton_runs_and_esc_quits():
+def skeleton_runs_and_esc_pauses():
     pm = fresh()
     sim.step(120)
     assert pm.zone is not None
     sim.key_down(SDLK_ESCAPE)
-    assert game_framework.running is False, 'ESC 를 눌러도 종료되지 않음'
+    assert game_framework.running and game_framework.stack[-1].__name__ == 'pause_mode', 'ESC 를 눌러도 일시정지가 아님'
+    game_framework.pop_mode()
     pm.finish()
 # ---------------------------------------------------------------- 2. 이동과 조준
 
@@ -186,7 +187,7 @@ def empty_click_says_click_and_flashes_cylinder():
     pm = fresh()
     p = pm.player
     [hud] = [o for o in game_world.objects() if isinstance(o, Hud)]
-    pops = lambda: [o for o in game_world.objects() if isinstance(o, TextPop)]
+    pops = lambda: [o for o in game_world.objects() if isinstance(o, TextPop) and o.text == 'CLICK']
     sim.click()                    # 총알이 있을 때는 'CLICK' 이 나오지 않는다
     assert pops() == [] and p.dry_flash == 0
     p.x -= 300                     # 첫 발이 돌아와 내게 맞고 주워지지 않게 비켜선다
@@ -360,6 +361,53 @@ def hugging_a_table_bounces_off_its_near_face():
     assert bl.y <= b and bl.vy < 0 and bl.bounces == 1, '아랫면에서 튕기지 않음 (y=%.1f, vy=%.1f)' % (bl.y, bl.vy)
     pm.finish()
 # ---------------------------------------------------------------- 5. 줍기와 튕긴 총알 자해
+
+
+@test
+def hat_and_head_also_pick_up_floor_bullets():
+    # 그림은 몸 판정(반지름 14)보다 위로 크다. 머리·모자에 닿은 총알도 주워야 한다
+    pm = fresh()
+    p = pm.player
+    aim(p, 0)
+    sim.click()
+    [b] = bullets_in_world()
+    while b.state != 'FLOOR':
+        sim.step(1)
+    p.x, p.y = b.x, b.y - 60       # 모자 위쪽은 줍지 않는다
+    sim.step(2)
+    assert b.state == 'FLOOR'
+    p.x, p.y = b.x, b.y + 30       # 발밑 아래쪽 판정은 그대로다
+    sim.step(2)
+    assert b.state == 'FLOOR'
+    p.x, p.y = b.x, b.y - 44       # 모자 높이
+    sim.step(2)
+    assert b.state == 'HELD' and b in p.held, '머리 쪽 총알을 줍지 못함'
+    pm.finish()
+
+
+@test
+def bullet_through_the_hat_hurts_and_above_it_does_not():
+    pm = fresh()
+    p = pm.player
+    hp = p.hp
+    b = flying_bullet(pm, p.x - 60, p.y + 54, config.BULLET_SPEED, 0, bounces=1)
+    sim.step(20)
+    assert p.hp == hp and b.x > p.x, '모자 위로 지나간 총알에 맞음'
+    flying_bullet(pm, p.x - 60, p.y + 36, config.BULLET_SPEED, 0, bounces=1)
+    sim.step(20)
+    assert p.hp == hp - 1, '모자를 뚫고 지나감'
+    pm.finish()
+
+
+@test
+def bullet_through_an_enemy_hat_hits_the_enemy():
+    pm = fresh()
+    a = pm.add_enemy(Picker, 900, 360)
+    hp = a.hp
+    flying_bullet(pm, a.x - 60, a.y + a.radius * 2.5, config.BULLET_SPEED, 0, bounces=0)
+    sim.step(6)
+    assert a.hp < hp, '적 모자를 뚫고 지나감'
+    pm.finish()
 
 
 @test

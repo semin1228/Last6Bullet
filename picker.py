@@ -63,7 +63,7 @@ class Picker(Enemy):
 
     def blocked_from(self, o):
         # 나와 o 사이 직선이 장애물을 지나면 True (시야 가림)
-        return any(self.segment_hits_rect((self.x, self.y), (o.x, o.y), rect) for rect in self.zone.obstacles)
+        return any(self.segment_hits_rect((self.x, self.y), (o.x, o.y), rect) for rect in self.zone.solids())
 
     def aiming(self):
         return self.state == 'SHOOT' and self.held and self.timer <= config.ENEMY_AIM_TIME

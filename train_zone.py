@@ -14,6 +14,7 @@ from pico2d import draw_line, draw_rectangle
 import config
 import game_framework
 import game_world
+import sound
 import sprites
 from bullet import Bullet
 from enemy import Enemy
@@ -45,6 +46,7 @@ class TrainZone(Zone):
         if self.jolt_in <= 0:
             self.jolt_left = config.JOLT_TIME
             self.jolt_in = random.uniform(*config.JOLT_INTERVAL)
+            sound.play('jolt')
 
     # ------------------------------------------------------------ 밀림과 추락
 
@@ -127,8 +129,4 @@ class TrainZone(Zone):
             draw_rectangle(ol, ob, o_r, ob + 8, *config.COLOR_TABLE_EDGE, filled=True)
             draw_line(ol, ob, o_r, ot, *config.COLOR_TABLE_EDGE)
             draw_line(ol, ot, o_r, ob, *config.COLOR_TABLE_EDGE)
-        lo, hi = self.door_span()
-        if self.door_open:
-            draw_rectangle(r, lo, config.WIDTH, hi, *config.COLOR_DOOR_OPEN, filled=True)
-        else:
-            draw_rectangle(r, lo, config.WIDTH - 6, hi, *config.COLOR_DOOR, filled=True)
+        self.draw_door()

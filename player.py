@@ -35,6 +35,7 @@ class Player:
         self.kick_time = 0.0       # 발차기 동작(KICK 상태) 남은 시간 (초)
         self.push = (0.0, 0.0)     # 밀쳐져서 밀려나는 속도 (px/초)
         self.dazed = 0.0           # 밀쳐진 뒤 쏘지 못하는 남은 시간 (초). 이동과 발차기는 된다
+        self.held_before = 0       # 직전 프레임에 손에 든 총알 수 ('마지막 한 발' 알림용)
 
         self.machine = Machine(
             model=self,
@@ -97,6 +98,8 @@ class Player:
         # 총구에서 바로 만들면 벽에 붙어 쏠 때 총구가 벽 너머에 있어 총알이 벽을 건너뛴다.
         # 몸 중심(항상 빈 공간)에서 만들고 총구까지 벽 검사를 하며 옮긴다.
         bullet.fire(self.x, self.y, self.aim, 'player')
+        effect.impact(config.IMPACT_FIRE)
+        bullet.last = not self.held
         bullet.travel(self.gun_reach())
         effect.spawn(effect.MuzzleFlash(bullet.x, bullet.y, self.aim))
         sound.play('shot')
@@ -126,6 +129,7 @@ class Player:
         for o in targets:
             if isinstance(o, Enemy):
                 o.on_kicked(self.aim)
+                effect.impact(config.IMPACT_KICK)
         for b in floor:            # 적이 떨어뜨린 총알은 굴리지 않고, 원래 바닥에 있던 것만 굴린다
             b.kick(self.aim)
         effect.spawn(effect.KickArc(self.x, self.y, self.aim))
@@ -179,6 +183,9 @@ class Player:
             step = config.PLAYER_SPEED * game_framework.frame_time
             self.x, self.y = self.zone.push_out(self.x + dx * step, self.y + dy * step, self.radius)
         self.update_aim()          # 움직여도 마우스를 계속 바라본다
+        if len(self.held) == 1 and self.held_before > 1:
+            effect.spawn(effect.TextPop(self.x, self.y + self.radius + 30, 'LAST BULLET', config.COLOR_FLASH, 0.9))
+        self.held_before = len(self.held)
 
     def velocity(self):
         # 지금 움직이는 속도 (px/초). 적이 조준을 예측할 때 쓴다.
@@ -221,11 +228,14 @@ class Player:
                             *config.COLOR_FLASH, filled=True)
         for i in range(self.zone.ammo):  # 발밑에 남은 총알 표시 (구역 총알 수만큼)
             color = config.COLOR_BULLET_FLOOR if i < len(self.held) else config.COLOR_AMMO_EMPTY
-            draw_circle(self.x - 15 + i * 6, self.y - self.radius - 8, 2, *color, filled=True)
+            r = 2
+            if len(self.held) == 1 and i == 0 and effect.blink():     # 마지막 한 발: 그 칸이 깜빡인다
+                color, r = config.COLOR_FLASH_CORE, 4
+            draw_circle(self.x - 15 + i * 6, self.y - self.radius - 8, r, *color, filled=True)
 
     def get_bb(self):
         r = self.radius
-        return self.x - r, self.y - r, self.x + r, self.y + r
+        return self.x - r, self.y - r, self.x + r, self.y + r + r * config.HEAD_UP   # 머리까지 감싼다
 
     def handle_collision(self, group, other):
         if group != 'player:bullet':
@@ -235,13 +245,15 @@ class Player:
             # 이번 프레임에 지나온 길 중 가장 가까운 점으로 판정해서 느린 프레임에도 뚫고 지나가지 않는다.
             if not (other.can_hit_anyone() or other.owner != 'player'):
                 return
-            d, (hx, hy) = other.closest_on_path(self.x, self.y)
+            d, (hx, hy) = other.closest_to_body(self)
             if d <= self.radius + other.radius:
                 self.hurt()
                 other.hit_at(hx, hy, self)   # 맞힌 총알은 그 자리에 떨어지고, 나는 1초 동안 못 줍는다
             return
-        if math.hypot(other.x - self.x, other.y - self.y) > self.radius + other.radius + config.PICKUP_REACH:
-            return                 # 사각형은 겹쳐도 원끼리는 닿지 않음 (대각선 모서리)
+        # 줍기는 몸 중심에서 머리까지의 세로 선분에서 잰다
+        near_y = max(self.y, min(other.y, self.y + self.radius * config.HEAD_UP))
+        if math.hypot(other.x - self.x, other.y - near_y) > self.radius + other.radius + config.PICKUP_REACH:
+            return                 # 사각형은 겹쳐도 닿지는 않음 (대각선 모서리)
         if other.can_be_picked_by(self):
             self.pick_up(other)
 
@@ -271,4 +283,5 @@ class Player:
         self.hp -= 1
         self.invincible = config.INVINCIBLE_TIME
         effect.spawn(effect.hit_ring(self.x, self.y))
+        effect.impact(config.IMPACT_HURT)
         sound.play('hurt')

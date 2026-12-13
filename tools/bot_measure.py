@@ -3,6 +3,7 @@
 #   실행: C:\Python313\python.exe tools\bot_measure.py          (구역마다 8판, 은행 6판. 몇 분 걸린다)
 #         C:\Python313\python.exe tools\bot_measure.py 2        (구역마다 2판, 빠른 확인)
 #         C:\Python313\python.exe tools\bot_measure.py 8 2      (기차만 8판. 두 번째 수는 구역 번호 0~3)
+#         C:\Python313\python.exe tools\bot_measure.py 16 all easy   (모든 구역, 쉬움. 안 쓰면 HARD)
 # 봇은 단순하다: 조준 예고를 보면 옆으로 피하고, 총알이 있으면 가까운 적을 쏘고, 없으면 바닥 총알을 주우러 간다.
 import math
 import os
@@ -232,7 +233,9 @@ def run(index, trials, limit_s=90):
 if __name__ == '__main__':
     n = int(sys.argv[1]) if len(sys.argv) > 1 else 8
     plan = [(0, n), (1, n), (2, n), (3, max(1, n * 3 // 4))]
-    if len(sys.argv) > 2:
+    config.set_difficulty(sys.argv[3].upper() if len(sys.argv) > 3 else 'HARD')
+    print('난이도:', config.difficulty)
+    if len(sys.argv) > 2 and sys.argv[2] != 'all':
         plan = [(int(sys.argv[2]), n)]
     for index, n in plan:
         LOG.clear()

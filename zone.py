@@ -12,6 +12,16 @@ import sprites
 # 배경 그림의 벽 안쪽 바닥에 맞춘 이동 범위 (left, bottom, right, top). 그림에 없는 구역은 기본 벽 두께를 쓴다.
 ZONE_INNER = {'SALOON': (64, 24, 1216, 584), 'BANK': (140, 36, 1130, 570)}
 ART_BOUNDS = True              # 자동 점검은 옛 벽 좌표로 만든 테스트가 많아 False 로 두고, 그림 경계는 따로 점검한다
+# 배경 그림에 그려진 물건(통, 상자, 창살장, 책상). 그림이 곧 모양이라 따로 그리지 않고 막기와 튕기기만 한다.
+# 벽에 붙은 물건은 벽 밖까지 늘려 잡아, 뒤에 총알이 끼는 틈이 없고 안에 들어간 것은 늘 바닥 쪽으로 나오게 한다.
+ZONE_PROPS = {
+    'SALOON': [(-200, 514, 125, 920), (-200, 552, 171, 920),          # 왼쪽 위 통
+               (1157, 511, 1480, 920), (1110, 552, 1480, 920),        # 오른쪽 위 통
+               (-200, -200, 127, 184), (-200, -200, 176, 72),         # 왼쪽 아래 상자와 통
+               (1153, -200, 1480, 201), (1093, -200, 1480, 70)],      # 오른쪽 아래 상자와 통
+    'BANK': [(-200, 430, 170, 920), (1118, 430, 1480, 920),           # 위쪽 창살장 양옆 (아래쪽 창살장은 벽 밖)
+             (950, -200, 1480, 92)],                                  # 책상과 휴지통
+}
 ZONE_ART = {'SALOON': ('bg_saloon', 'obs_table'), 'MINE': (None, 'obs_rock'), 'BANK': ('bg_bank', 'obs_pillar')}
 
 
@@ -22,10 +32,12 @@ class Zone:
         self.title = 'ZONE %d · %s' % (number, name)  # 위쪽 HUD 에 표시 (PRD 15-2 play_mode). 화면 글자는 영어 (PRD 14장)
         self.inner = (ZONE_INNER if ART_BOUNDS else {}).get(name, (t, t, w - t, h - t))   # 벽 안쪽 바닥 영역 (left, bottom, right, top)
         self.obstacles = list(obstacles)       # 장애물 사각형 목록 (left, bottom, right, top)
+        self.props = list(ZONE_PROPS.get(name, ())) if ART_BOUNDS else []   # 배경 그림 속 물건
         self.dark = dark
         self.style = style                     # 'bank': 대리석 바닥과 돌기둥
         self.light = None                      # 랜턴을 든 쪽 (play_mode 가 플레이어로 정한다)
         self.door_open = False
+        self.has_door = True
         self.clock = 0.0                       # 반짝임 주기용 시간
 
     def door_span(self):
@@ -37,6 +49,10 @@ class Zone:
         l, b, r, t = self.inner
         lo, hi = self.door_span()
         return self.door_open and x >= r - radius - 1 and lo + radius <= y <= hi - radius
+
+    def solids(self):
+        # 몸과 총알, 시야를 막는 것 전부. 숨을 곳(엄폐물)은 obstacles 만 쓴다
+        return self.obstacles + self.props
 
     def update(self):
         self.clock += game_framework.frame_time
@@ -78,13 +94,32 @@ class Zone:
                 continue
             draw_rectangle(ol, ob, o_r, ot, *top, filled=True)
             draw_rectangle(ol, ob, o_r, ob + 8, *edge, filled=True)  # 앞면 (3/4 느낌)
-        lo, hi = self.door_span()          # 오른쪽 벽의 문: 닫히면 판자, 열리면 바닥이 이어진다
+        self.draw_door()
+
+    def draw_door(self):
+        # 오른쪽 벽의 문. 닫히면 두 짝 나무문, 열리면 어두운 통로와 깜빡이는 화살표
+        if not self.has_door:
+            return
+        r = self.inner[2]
+        lo, hi = self.door_span()
+        x1 = config.WIDTH
+        draw_rectangle(r - 4, lo - 8, x1, hi + 8, *config.COLOR_TABLE_EDGE, filled=True)      # 문틀
         if self.door_open:
-            draw_rectangle(r, lo, config.WIDTH, hi, *config.COLOR_DOOR_OPEN, filled=True)
-        else:
-            draw_rectangle(r, lo, config.WIDTH - 6, hi, *config.COLOR_DOOR, filled=True)
-            for y in range(lo + 10, hi, 14):
-                draw_line(r, y, config.WIDTH - 6, y, *config.COLOR_TABLE_EDGE)
+            draw_rectangle(r + 2, lo, x1, hi, *config.COLOR_GUN, filled=True)                  # 바깥으로 뚫린 통로
+            for y, edge in ((lo, lo + 10), (hi - 10, hi)):                                    # 열려 젖혀진 문짝
+                draw_rectangle(r + 2, y, r + 24, edge, *config.COLOR_TABLE, filled=True)
+            if int(self.clock * 3) % 2 == 0:
+                cy = (lo + hi) // 2
+                for dx in (0, 1, 2, 3):                                                        # 화살표 >
+                    draw_line(r - 40 + dx, cy + 20, r - 20 + dx, cy, *config.COLOR_FLASH)
+                    draw_line(r - 40 + dx, cy - 20, r - 20 + dx, cy, *config.COLOR_FLASH)
+            return
+        mid = (lo + hi) // 2
+        for bottom, top in ((lo, mid - 1), (mid + 1, hi)):                                    # 문짝 두 개
+            draw_rectangle(r + 2, bottom, x1 - 4, top, *config.COLOR_TABLE, filled=True)
+            draw_rectangle(r + 8, bottom + 6, x1 - 10, top - 6, *config.COLOR_DOOR)
+        for y in (mid - 9, mid + 9):                                                           # 손잡이
+            draw_circle(r + 14, y, 3, *config.COLOR_BULLET_FLOOR, filled=True)
 
     def shows_floor_bullet(self, bullet):
         # 바닥 총알을 그릴지. 밝은 구역은 항상, 어두운 구역은 랜턴 빛 안에서만 보인다.
@@ -99,18 +134,20 @@ class Zone:
 
     def push_out(self, x, y, radius):
         # 반지름 radius 인 원이 벽 안쪽에 머물고 장애물과 겹치지 않도록 위치를 고쳐 돌려준다
-        for ol, ob, o_r, ot in self.obstacles:
-            cx, cy = min(max(x, ol), o_r), min(max(y, ob), ot)   # 사각형에서 원 중심과 가장 가까운 점
-            dx, dy = x - cx, y - cy
-            dist = math.hypot(dx, dy)
-            if dist == 0:                                         # 중심이 사각형 안: 가장 가까운 변으로 꺼낸다
-                gaps = {x - ol: (ol - radius, y), o_r - x: (o_r + radius, y),
-                        y - ob: (x, ob - radius), ot - y: (x, ot + radius)}
-                x, y = gaps[min(gaps)]
-            elif dist < radius:
-                x, y = cx + dx / dist * radius, cy + dy / dist * radius
         l, b, r, t = self.inner
-        return min(max(x, l + radius), r - radius), min(max(y, b + radius), t - radius)
+        for _ in range(2):     # 겹쳐 놓은 물건에서 빠져나오며 옆 것에 들어갈 수 있어 두 번 푼다
+            for ol, ob, o_r, ot in self.solids():
+                cx, cy = min(max(x, ol), o_r), min(max(y, ob), ot)   # 사각형에서 원 중심과 가장 가까운 점
+                dx, dy = x - cx, y - cy
+                dist = math.hypot(dx, dy)
+                if dist == 0:                                         # 중심이 사각형 안: 가장 가까운 변으로 꺼낸다
+                    gaps = {x - ol: (ol - radius, y), o_r - x: (o_r + radius, y),
+                            y - ob: (x, ob - radius), ot - y: (x, ot + radius)}
+                    x, y = gaps[min(gaps)]
+                elif dist < radius:
+                    x, y = cx + dx / dist * radius, cy + dy / dist * radius
+            x, y = min(max(x, l + radius), r - radius), min(max(y, b + radius), t - radius)
+        return x, y
 
     def bounce(self, bullet):
         # 총알이 벽이나 장애물에 닿았으면 속도를 뒤집고 밖으로 꺼낸 뒤 True 를 돌려준다
@@ -125,7 +162,7 @@ class Zone:
             bullet.y = min(max(y, b + rad), t - rad)
             bullet.vy = -bullet.vy
             hit = True
-        for ol, ob, o_r, ot in self.obstacles:
+        for ol, ob, o_r, ot in self.solids():
             x, y = bullet.x, bullet.y
             if x + rad <= ol or x - rad >= o_r or y + rad <= ob or y - rad >= ot:
                 continue
@@ -154,7 +191,7 @@ ZONES = [
     {'number': 1, 'name': 'SALOON', 'ammo': 6, 'obstacles': config.SALOON_TABLES, 'dark': False,
      'start': (config.WIDTH // 2, config.HEIGHT // 2),
      'floor': [(880, 550), (900, 330), (860, 110)],
-     'enemies': [('picker', 1120, 550), ('picker', 1120, 130), ('drunk', 1180, 360)]},
+     'enemies': [('picker', 1075, 540), ('picker', 1120, 130), ('drunk', 1180, 360)]},
     {'number': 2, 'name': 'MINE', 'ammo': 6, 'obstacles': config.MINE_ROCKS, 'dark': True,
      'start': (110, config.HEIGHT // 2),
      'floor': [(620, 560), (700, 300), (600, 70)],
