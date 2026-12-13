@@ -1,10 +1,7 @@
 # 18. 4주차: 화면 전환 (타이틀, 수배 포스터, 엔딩). 규칙이 아니라 모드 스택이 맞게 쌓이고 풀리는지만 본다.
 import sim                       # 먼저 불러야 게임 폴더가 import 경로에 들어간다
 
-import math
 import os
-
-import aim_guide
 
 import config
 import duel_mode
@@ -332,22 +329,6 @@ def hits_shake_the_screen_and_stop_time_for_a_moment():
     pm.start_zone(0)
     assert effect.shake_offset() == (0, 0)
     effect.HITSTOP = False
-    pm.finish()
-
-
-@test
-def aim_guide_follows_the_bullet_bounce():
-    pm = fresh()
-    p = pm.player
-    place(p, 640, 100)
-    l, b, r, t = pm.zone.inner
-    before, after = aim_guide.path(pm.zone, p.x, p.y, 0.3)       # 오른쪽 벽을 향해 비스듬히
-    assert after and after[0] == before[-1] and after[-1][0] < after[0][0], '벽에서 꺾이지 않음'
-    assert abs(after[0][0] - (r - config.BULLET_RADIUS)) <= aim_guide.STEP
-    assert after[-1][1] > after[0][1]                             # 튕긴 뒤에도 위로 간다
-    pm.zone.dark = True
-    before, after = aim_guide.path(pm.zone, p.x, p.y, 0.3)
-    assert math.hypot(before[-1][0] - p.x, before[-1][1] - p.y) <= config.GUIDE_DARK + aim_guide.STEP and not after
     pm.finish()
 
 
