@@ -233,7 +233,7 @@ class Player:
 
     def get_bb(self):
         r = self.radius
-        return self.x - r, self.y - r, self.x + r, self.y + r + config.PICKUP_HEAD   # 머리 쪽 줍기까지 감싼다
+        return self.x - r, self.y - r, self.x + r, self.y + r + r * config.HEAD_UP   # 머리까지 감싼다
 
     def handle_collision(self, group, other):
         if group != 'player:bullet':
@@ -243,13 +243,13 @@ class Player:
             # 이번 프레임에 지나온 길 중 가장 가까운 점으로 판정해서 느린 프레임에도 뚫고 지나가지 않는다.
             if not (other.can_hit_anyone() or other.owner != 'player'):
                 return
-            d, (hx, hy) = other.closest_on_path(self.x, self.y)
+            d, (hx, hy) = other.closest_to_body(self)
             if d <= self.radius + other.radius:
                 self.hurt()
                 other.hit_at(hx, hy, self)   # 맞힌 총알은 그 자리에 떨어지고, 나는 1초 동안 못 줍는다
             return
-        # 줍기는 몸 중심에서 머리까지의 세로 선분에서 잰다 (맞는 판정은 몸 원 그대로)
-        near_y = max(self.y, min(other.y, self.y + config.PICKUP_HEAD))
+        # 줍기는 몸 중심에서 머리까지의 세로 선분에서 잰다
+        near_y = max(self.y, min(other.y, self.y + self.radius * config.HEAD_UP))
         if math.hypot(other.x - self.x, other.y - near_y) > self.radius + other.radius + config.PICKUP_REACH:
             return                 # 사각형은 겹쳐도 닿지는 않음 (대각선 모서리)
         if other.can_be_picked_by(self):

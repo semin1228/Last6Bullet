@@ -179,6 +179,11 @@ class Bullet:
                 best = (d, (px, py))
         return best
 
+    def closest_to_body(self, who):
+        # 사람의 몸 중심부터 머리까지 세 점 가운데 경로에 가장 가까운 것. 그림의 머리·모자를 지나가도 맞는다
+        h = who.radius * config.HEAD_UP
+        return min((self.closest_on_path(who.x, who.y + h * k) for k in (0, 0.5, 1)), key=lambda r: r[0])
+
     def hit_at(self, x, y, victim=None):
         # 사람에게 맞음: 맞은 자리에 떨어진다. 맞은 사람(victim)은 HIT_NO_PICK_TIME 동안 이 총알을 줍지 못한다
         # (비판 점검 반영: 맞은 사람이 발밑 총알을 바로 주워 다시 쏘던 문제. 그 사이 다른 사람이 가져갈 수 있다)

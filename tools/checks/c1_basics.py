@@ -386,14 +386,27 @@ def hat_and_head_also_pick_up_floor_bullets():
 
 
 @test
-def bullet_flying_past_the_hat_does_not_hurt():
-    # 늘어난 것은 줍기 범위뿐이다. 맞는 범위는 몸 그대로다
+def bullet_through_the_hat_hurts_and_above_it_does_not():
     pm = fresh()
     p = pm.player
-    b = flying_bullet(pm, p.x - 60, p.y + 36, config.BULLET_SPEED, 0, bounces=1)
     hp = p.hp
+    b = flying_bullet(pm, p.x - 60, p.y + 54, config.BULLET_SPEED, 0, bounces=1)
     sim.step(20)
-    assert p.hp == hp and b.x > p.x
+    assert p.hp == hp and b.x > p.x, '모자 위로 지나간 총알에 맞음'
+    flying_bullet(pm, p.x - 60, p.y + 36, config.BULLET_SPEED, 0, bounces=1)
+    sim.step(20)
+    assert p.hp == hp - 1, '모자를 뚫고 지나감'
+    pm.finish()
+
+
+@test
+def bullet_through_an_enemy_hat_hits_the_enemy():
+    pm = fresh()
+    a = pm.add_enemy(Picker, 900, 360)
+    hp = a.hp
+    flying_bullet(pm, a.x - 60, a.y + a.radius * 2.5, config.BULLET_SPEED, 0, bounces=0)
+    sim.step(6)
+    assert a.hp < hp, '적 모자를 뚫고 지나감'
     pm.finish()
 
 

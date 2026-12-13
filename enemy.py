@@ -234,7 +234,7 @@ class Enemy:
             return
         if group == 'enemy:bullet':
             if self.can_be_hit_by(other):
-                d, point = other.closest_on_path(self.x, self.y)   # 이번 프레임에 지나온 길 전체로 판정
+                d, point = other.closest_to_body(self)   # 이번 프레임에 지나온 길 전체, 머리까지 판정
                 if d <= self.radius + other.radius:
                     self.hit_by(other, point)
         elif group == 'player:enemy':
@@ -275,7 +275,7 @@ class Enemy:
 
     def get_bb(self):
         r = self.radius
-        return self.x - r, self.y - r, self.x + r, self.y + r
+        return self.x - r, self.y - r, self.x + r, self.y + r + r * config.HEAD_UP
 
     def draw(self):
         cx, cy = math.cos(self.facing), math.sin(self.facing)
