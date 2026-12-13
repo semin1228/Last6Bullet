@@ -18,8 +18,9 @@ import sound
 import title_mode
 from pico2d import SDL_KEYDOWN, SDL_MOUSEBUTTONDOWN, SDLK_ESCAPE, SDLK_RETURN, SDLK_d, SDLK_r, SDLK_t
 from boss import Boss
+from picker import Picker
 from zone import ZONES
-from checks.common import duel_setup, fresh, place, test, still_picker
+from checks.common import duel_setup, flying_bullet, fresh, place, test, still_picker
 
 
 def start_from_title():
@@ -300,3 +301,32 @@ def stars_drop_for_slow_hurt_and_stolen():
     s.update(0.1)
     assert s.stolen == 1, s.stolen
     finish_flow()
+
+
+@test
+def hits_shake_the_screen_and_stop_time_for_a_moment():
+    pm = fresh()
+    p = pm.player
+    e = pm.add_enemy(Picker, 900, 360)
+    effect.reset()
+    effect.HITSTOP = True
+    assert effect.shake_offset() == (0, 0)
+    b = flying_bullet(pm, e.x - 60, e.y, config.BULLET_SPEED, 0, bounces=0)
+    while e.hp == e.HP:
+        sim.step(1)
+    assert effect.stop_left > 0 and effect.shake_left > 0, '맞혔는데 흔들림·멈춤이 없음'
+    p.x = 200
+    x0 = p.x
+    sim.key_down(SDLK_d)
+    sim.step(2)                                    # 멈춘 동안에는 거의 움직이지 않는다
+    assert p.x - x0 < 1, p.x - x0
+    sim.step(30)
+    sim.key_up(SDLK_d)
+    assert effect.stop_left <= 0 and effect.shake_left == 0 and p.x - x0 > 50
+    p.hurt()
+    assert effect.shake_offset() != (0, 0) and min(effect.shake_offset()) >= 0   # 음수면 화면이 사라진다
+    sim.step(1)                                    # 흔들리는 화면도 그려진다
+    pm.start_zone(0)
+    assert effect.shake_offset() == (0, 0)
+    effect.HITSTOP = False
+    pm.finish()

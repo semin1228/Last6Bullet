@@ -229,3 +229,12 @@ STAR_MAX_STOLEN = 4            # 적이 손에 넣은 총알이 이 이하
 # 마지막 한 발 (PRD 12장)
 SLOW_TIME = 0.6                # 마지막 한 발로 적을 쓰러뜨렸을 때 느려지는 시간 (실제 초)
 SLOW_SCALE = 0.3               # 그동안의 게임 속도
+
+# 타격감: (흔들림 px, 멈춤 초). 멈춤은 실제 시간이고 그동안 게임은 HITSTOP_SCALE 배로만 흐른다
+IMPACT_FIRE = (2, 0.0)         # 내가 쏨
+IMPACT_KICK = (3, 0.04)        # 발차기가 적에게 닿음
+IMPACT_HIT = (4, 0.05)         # 적을 맞힘
+IMPACT_KILL = (6, 0.09)        # 적을 쓰러뜨림
+IMPACT_HURT = (8, 0.09)        # 내가 맞음
+SHAKE_TIME = 0.18              # 흔들림이 잦아드는 시간 (초)
+HITSTOP_SCALE = 0.02

@@ -11,6 +11,8 @@ import game_world
 
 _font = None
 slow_left = 0.0                # 마지막 한 발 슬로 모션이 남은 시간 (실제 초)
+shake_left = shake_power = stop_left = 0.0     # 타격감: 화면 흔들림과 순간 멈춤
+HITSTOP = True                 # 자동 점검은 프레임 수로 결과를 재서 순간 멈춤을 끈다 (따로 점검한다)
 
 
 def blink():
@@ -22,9 +24,38 @@ def start_slow():
     slow_left = config.SLOW_TIME
 
 
+def impact(kind):
+    # 타격감: kind 는 config.IMPACT_* (흔들림 px, 멈춤 초). 겹치면 센 쪽을 남긴다
+    global shake_power, shake_left, stop_left
+    power, stop = kind
+    if shake_left <= 0 or power >= shake_power * shake_left / config.SHAKE_TIME:
+        shake_power, shake_left = power, config.SHAKE_TIME
+    if HITSTOP:
+        stop_left = max(stop_left, stop)
+
+
+def shake_offset():
+    # 화면을 그릴 때 밀어 둘 (x, y). 남은 시간으로만 정해서, 멈춘 화면에서는 떨리지 않는다.
+    # 음수로 밀면 화면이 통째로 안 그려져서(SDL_RenderSetViewport) 0 이상으로만 흔든다
+    if shake_left <= 0:
+        return 0, 0
+    power = shake_power * shake_left / config.SHAKE_TIME
+    return round(power * abs(math.sin(shake_left * 110))), round(power * abs(math.cos(shake_left * 83)))
+
+
+def reset():
+    global slow_left, shake_left, stop_left
+    slow_left = shake_left = stop_left = 0.0
+
+
 def slow_down():
-    # 매 프레임 게임 갱신 전에 부른다. 슬로 모션 중이면 이번 프레임의 게임 시간을 줄인다
-    global slow_left
+    # 매 프레임 게임 갱신 전에 부른다. 순간 멈춤이나 슬로 모션 중이면 이번 프레임의 게임 시간을 줄인다
+    global slow_left, shake_left, stop_left
+    shake_left = max(0.0, shake_left - game_framework.frame_time)
+    if stop_left > 0:                  # 멈춘 동안에는 슬로 모션 시간도 세지 않는다
+        stop_left -= game_framework.frame_time
+        game_framework.frame_time *= config.HITSTOP_SCALE
+        return
     if slow_left > 0:
         slow_left -= game_framework.frame_time
         game_framework.frame_time *= config.SLOW_SCALE

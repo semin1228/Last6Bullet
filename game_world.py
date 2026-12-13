@@ -21,8 +21,8 @@ def update():
             o.update()
 
 
-def render():
-    for layer in world:
+def render(layers=None):
+    for layer in layers or world:
         for o in layer[:]:
             o.draw()
 

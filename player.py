@@ -98,6 +98,7 @@ class Player:
         # 총구에서 바로 만들면 벽에 붙어 쏠 때 총구가 벽 너머에 있어 총알이 벽을 건너뛴다.
         # 몸 중심(항상 빈 공간)에서 만들고 총구까지 벽 검사를 하며 옮긴다.
         bullet.fire(self.x, self.y, self.aim, 'player')
+        effect.impact(config.IMPACT_FIRE)
         bullet.last = not self.held
         bullet.travel(self.gun_reach())
         effect.spawn(effect.MuzzleFlash(bullet.x, bullet.y, self.aim))
@@ -128,6 +129,7 @@ class Player:
         for o in targets:
             if isinstance(o, Enemy):
                 o.on_kicked(self.aim)
+                effect.impact(config.IMPACT_KICK)
         for b in floor:            # 적이 떨어뜨린 총알은 굴리지 않고, 원래 바닥에 있던 것만 굴린다
             b.kick(self.aim)
         effect.spawn(effect.KickArc(self.x, self.y, self.aim))
@@ -281,4 +283,5 @@ class Player:
         self.hp -= 1
         self.invincible = config.INVINCIBLE_TIME
         effect.spawn(effect.hit_ring(self.x, self.y))
+        effect.impact(config.IMPACT_HURT)
         sound.play('hurt')

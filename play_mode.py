@@ -1,3 +1,4 @@
+import pico2d.pico2d as pico      # 화면 흔들림에 쓸 렌더러 (캔버스를 연 뒤에 생긴다)
 from pico2d import *
 
 import config
@@ -48,7 +49,7 @@ def start_zone(index, keep=None):
     # 구역 하나를 만든다. keep 은 다음 구역으로 넘어갈 때 이어받는 플레이어 (체력, 현상금)
     global zone, player, ledger, enemies, zone_index, stats
     zone_index = index
-    effect.slow_left = 0.0
+    effect.reset()
     if keep is None:
         results.clear()
     data = ZONES[index]
@@ -202,8 +203,20 @@ def show_ending():
 
 def render():
     clear_canvas()
-    game_world.render()
+    draw_world()
     update_canvas()
+
+
+def draw_world():
+    # 타격 순간에는 바닥·캐릭터 층만 통째로 밀어서 그린다. 위 UI(2층)는 흔들리지 않는다
+    dx, dy = effect.shake_offset()
+    if dx or dy:
+        draw_rectangle(0, 0, config.WIDTH, config.HEIGHT, 0, 0, 0, filled=True)   # 밀려서 드러나는 가장자리
+        SDL_RenderSetViewport(pico.renderer, SDL_Rect(dx, dy, config.WIDTH, config.HEIGHT))
+    game_world.render(game_world.world[:2])
+    if dx or dy:
+        SDL_RenderSetViewport(pico.renderer, None)
+    game_world.render(game_world.world[2:])
 
 
 def finish():
