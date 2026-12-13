@@ -1,6 +1,7 @@
 import pico2d.pico2d as pico      # 화면 흔들림에 쓸 렌더러 (캔버스를 연 뒤에 생긴다)
 from pico2d import *
 
+import aim_guide
 import config
 import effect
 import game_framework
@@ -214,6 +215,7 @@ def draw_world():
         draw_rectangle(0, 0, config.WIDTH, config.HEIGHT, 0, 0, 0, filled=True)   # 밀려서 드러나는 가장자리
         SDL_RenderSetViewport(pico.renderer, SDL_Rect(dx, dy, config.WIDTH, config.HEIGHT))
     game_world.render(game_world.world[:2])
+    aim_guide.draw(player, zone)
     if dx or dy:
         SDL_RenderSetViewport(pico.renderer, None)
     game_world.render(game_world.world[2:])

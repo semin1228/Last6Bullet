@@ -238,3 +238,10 @@ IMPACT_KILL = (6, 0.09)        # 적을 쓰러뜨림
 IMPACT_HURT = (8, 0.09)        # 내가 맞음
 SHAKE_TIME = 0.18              # 흔들림이 잦아드는 시간 (초)
 HITSTOP_SCALE = 0.02
+
+# 튕김 조준선 (px)과 튕겨 맞히기 보너스
+GUIDE_LENGTH = 700             # 조준선 전체 길이 한도
+GUIDE_DARK = 170               # 광산에서의 길이 한도 (어둠의 긴장감 유지)
+GUIDE_AFTER = 110              # 튕긴 뒤에 더 보여 주는 길이
+COLOR_GUIDE = (214, 196, 160)
+RICOCHET_BONUS = 25            # 튕긴 총알로 적을 맞힐 때마다 붙는 현상금

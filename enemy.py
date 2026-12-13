@@ -202,6 +202,10 @@ class Enemy:
         effect.spawn(effect.Ring(self.x, self.y, self.COLOR, 14, 30, 0.25))
         sound.play('enemy_hit')
         effect.impact(config.IMPACT_KILL if self.hp <= 0 else config.IMPACT_HIT)
+        if bullet.owner == 'player' and bullet.bounces:     # 벽에 튕겨 맞히면 덤
+            self.player.bounty += config.RICOCHET_BONUS
+            effect.spawn(effect.TextPop(self.x, self.y + self.radius + 42, 'RICOCHET +$%d' % config.RICOCHET_BONUS,
+                                        config.COLOR_BULLET_BOUNCED, 0.8))
         if self.hp <= 0:
             if bullet.last and bullet.owner == 'player':     # 마지막 한 발로 쓰러뜨림 (PRD 12장)
                 effect.start_slow()
