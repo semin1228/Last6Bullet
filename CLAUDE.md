@@ -10,7 +10,7 @@
 
 ## 실행과 확인
 - 게임: `C:\Python313\python.exe main.py` (F1 장부 표시, F2 다음 구역, R 다시 하기)
-- 자동 점검: `C:\Python313\python.exe tools\check.py` (로그는 끝 몇 줄만 본다. 현재 134개. 실행기만 `check.py`, 테스트는 `tools/checks/c1~c4`, 도우미는 `checks/common.py`. 새 테스트는 해당 장 파일에 `@test` 로 추가)
+- 자동 점검: `C:\Python313\python.exe tools\check.py` (로그는 끝 몇 줄만 본다. 현재 135개. 실행기만 `check.py`, 테스트는 `tools/checks/c1~c4`, 도우미는 `checks/common.py`. 새 테스트는 해당 장 파일에 `@test` 로 추가)
 - 봇 난이도 측정: `C:\Python313\python.exe tools\bot_measure.py [판 수] [구역 0~3]`
 - 스크린샷 `tools\shot.py`, 데모 녹화 `tools\record.py`
 - 수치는 모두 `config.py`, 구역 배치는 `zone.py`의 `ZONES`에 있다.
@@ -23,7 +23,7 @@
 - 끝나면 아래 "지금 상태"를 고친다.
 
 ## 지금 상태 (2026-12-13)
-**완료:** 1~4주차, 1~3차 발표 제출. **최종 마무리(12/12, 브랜치 `feature/final-polish`, 로컬만):** 수배 포스터·엔딩, 처음 하는 사람 안내 띠(`hint.py`), ESC 일시정지, 문 그림, 총알 크게, 배경음악 2곡과 총성·철컥·종 CC0 녹음. 12/13 PRD 대조 점검(포스터 ESC, 결투 음악 멈춤·종, 덜컹 소리, IME 끔). 타이틀 EASY/HARD(기본 EASY, HARD=기존 수치), 마지막 한 발 연출, 구역 평가 별. 자동 점검 134개. 배지는 안 만듦.
+**완료:** 1~4주차, 1~3차 발표 제출. **최종 마무리(12/12, 브랜치 `feature/final-polish`, 로컬만):** 수배 포스터·엔딩, 처음 하는 사람 안내 띠(`hint.py`), ESC 일시정지, 문 그림, 총알 크게, 배경음악 2곡과 총성·철컥·종 CC0 녹음. 12/13 PRD 대조 점검(포스터 ESC, 결투 음악 멈춤·종, 덜컹 소리, IME 끔). 타이틀 EASY/HARD(기본 EASY, HARD=기존 수치), 마지막 한 발 연출, 구역 평가 별. 자동 점검 135개. 배지는 안 만듦.
 
 **최종(4차) 발표:** 12/14 수업 발표가 아니라 **12/16(수) 12:00 온라인 제출**. 1분 30초, 학교 밖 지인의 직접 플레이 + 인터뷰(0~10점 필수). 자세한 것은 `docs/FINAL_VIDEO_PLAN.md`. 같은 날 11:30 알고리즘 기말이라 사실상 12/15까지 올린다.
 

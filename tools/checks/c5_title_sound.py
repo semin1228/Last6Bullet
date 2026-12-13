@@ -61,3 +61,41 @@ def art_bounds_keep_spawns_and_floor_bullets_inside_the_picture_walls():
         assert zone.inner[0] <= x - 14 and y + 14 <= zone.inner[3], (x, y)
     finally:
         zone_module.ART_BOUNDS = False
+
+
+@test
+def things_drawn_in_the_background_block_bodies_and_bullets():
+    # 배경 그림의 통·상자·창살장·책상은 지나갈 수 없고 총알이 튕긴다. 시작 자리와 문 앞은 막지 않는다
+    import math
+    import zone as zone_module
+    from zone import ZONES, ZONE_PROPS
+
+    def gap(p, rect):
+        ol, ob, o_r, ot = rect
+        return math.hypot(p[0] - min(max(p[0], ol), o_r), p[1] - min(max(p[1], ob), ot))
+
+    zone_module.ART_BOUNDS = True
+    try:
+        for data in ZONES:
+            points = [data['start']] + list(data.get('floor', [])) + [(x, y) for _, x, y in data['enemies']]
+            if data.get('duel'):
+                points += config.DUEL_WIN_FLOOR + [config.DUEL_PLAYER_POS, config.DUEL_BOSS_POS]
+            for rect in ZONE_PROPS.get(data['name'], []):
+                assert all(gap(p, rect) >= 16 for p in points), (data['name'], rect)
+        for name, props in ZONE_PROPS.items():
+            zone = zone_module.Zone([], 1, name)
+            l, b, r, t = zone.inner
+            for x in range(l, r + 1, 6):          # 어디에 있든 밀려난 자리는 물건과 겹치지 않는다
+                for y in range(b, t + 1, 6):
+                    for radius in (4, 14):
+                        p = zone.push_out(x, y, radius)
+                        assert all(gap(p, q) >= radius - 0.01 for q in props), (name, (x, y), radius, p)
+            door = (r - 14, config.HEIGHT // 2)
+            assert zone.push_out(*door, 14) == door, (name, '문 앞이 막힘')
+        saloon = zone_module.Zone([], 1, 'SALOON')
+
+        class Shot:
+            x, y, radius, vx, vy = 130, 120, 4, -300, 0      # 왼쪽 아래 상자를 향해 날아간다
+        assert saloon.bounce(Shot) and Shot.vx == 300 and Shot.x >= 127 + 4, (Shot.x, Shot.vx)
+    finally:
+        zone_module.ART_BOUNDS = False
