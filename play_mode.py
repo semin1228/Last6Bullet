@@ -67,6 +67,7 @@ def start_zone(index, keep=None):
     if keep is not None:
         player.hp, player.bounty = keep.hp, keep.bounty
         player.mouse = keep.mouse
+        player.hold_keys(keep.pressed)   # 문을 지나며 누르던 방향키는 새 구역에서도 이어진다
     game_world.add_object(player, 1)
     # 구역의 총알은 여기서만 만든다. 이후에는 상태만 바뀌므로 총알 수가 늘거나 줄지 않는다.
     # 구역 데이터의 floor 자리에 놓을 만큼은 바닥에, 나머지는 플레이어 손에 쥐고 시작한다.
@@ -229,4 +230,5 @@ def pause():
 
 
 def resume():
-    pass
+    # 포스터·일시정지·결투가 걷힌 뒤: 지금 실제로 누르고 있는 방향키를 다시 잡는다 (다시 눌러야 하는 씹힘 방지)
+    player.sync_keys()
