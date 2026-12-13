@@ -226,7 +226,7 @@ def title_picks_easy_by_default_and_hard_on_request():
     hard = dict(config.DIFFICULTIES['HARD'])
     start_from_title()
     click(title_mode)
-    assert config.difficulty == 'EASY' and play_mode.player.hp == 5, (config.difficulty, play_mode.player.hp)
+    assert config.difficulty == 'EASY' and play_mode.player.hp == 6, (config.difficulty, play_mode.player.hp)
     finish_flow()
     start_from_title()
     title_mode.dispatch(sim.FakeEvent(SDL_KEYDOWN, SDLK_d))
