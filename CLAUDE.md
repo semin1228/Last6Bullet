@@ -36,7 +36,7 @@
 - 광산·기차 바닥은 도형 그대로(광산은 랜턴 빛, 기차는 흔들림 줄무늬 연출 때문), 바위·상자만 그림.
 
 **남은 일:**
-1. 지인 섭외·촬영 (사용자). 지인이 자기 PC에서 하면 실행 파일(PyInstaller)이 필요하다. 아직 안 정함.
+1. 지인 섭외·촬영 (사용자). 지인에게 보낼 윈도우용 실행 파일은 `tmp/Last6Bullet_win.zip` (12/13, PyInstaller onedir·windowed, `res/raw` 빼고 `res` 를 함께 묶고 `--collect-all sdl2dll --collect-submodules sdl2`). 게임을 고치면 다시 만들어야 한다. `tmp/` 는 끝에 지우기 전에 묻는다.
 2. 촬영본을 받아 90초 편집 (구성안은 사용자 승인 뒤).
 3. e-class 에 GitHub 링크(https://github.com/semin1228/Last6Bullet)와 YouTube 링크 제출 (사용자).
 4. 옛 PR #3·#4·#5 는 열린 채다 (#3 의 화면은 옮겼고, #4·#5 는 main 의 그림 적용으로 대체). 닫을지는 사용자 결정.
